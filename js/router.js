@@ -124,7 +124,7 @@ class Router {
           <img class="hero-bg" src="${bannerImg}" alt="Saudi Skyline">
           <div class="hero-overlay"></div>
           <div class="hero-content">
-            <div class="vibrant-badge">
+            <div class="vibrant-badge" style="display: none;">
               <span style="font-weight: 800;">&#10024; ${state.t("vibrantTag")}</span>
             </div>
             <h1>${state.t("heroTitle")}</h1>
@@ -453,7 +453,7 @@ class Router {
             
             <div class="testimonial-card">
               <p class="testimonial-quote">
-                ${state.lang === 'ar' ? 'كشخص يزور المملكة للمرة الأولى، كان مخطط الرحلات بالذكاء الاصطناعي بمثابة مرشد شخصي لي. اقترح علي مطاعم نجدية ومواقع تراثية مدهشة!' : 'As a first-time visitor to Saudi Arabia, the AI Planner was like a personal local guide. It recommended amazing traditional dining and heritage sites!'}
+                ${state.lang === 'ar' ? 'كشخص يزور المملكة للمرة الأولى، كان مخطط الرحلات بمثابة مرشد شخصي لي. اقترح علي مطاعم نجدية ومواقع تراثية مدهشة!' : 'As a first-time visitor to Saudi Arabia, the Planner was like a personal local guide. It recommended amazing traditional dining and heritage sites!'}
               </p>
               <div class="testimonial-author">
                 <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80" alt="John" class="testimonial-avatar">
@@ -965,7 +965,7 @@ class Router {
 
         <div style="display:flex; justify-content:space-between; max-width:600px; margin: 0 auto;">
           <button class="btn btn-secondary" id="plan-prev-btn" ${this.plannerStep===1?'disabled':''}>
-            &larr; ${state.lang==='ar'?'السابق':'Back'}
+            ${state.lang==='ar'?'السابق &rarr;':'&larr; Back'}
           </button>
           
           ${this.plannerStep === 4 ? `
@@ -974,7 +974,7 @@ class Router {
             </button>
           ` : `
             <button class="btn btn-primary" id="plan-next-btn">
-              ${state.lang==='ar'?'التالي':'Next'} &rarr;
+              ${state.lang==='ar'?'&larr; التالي':'Next &rarr;'}
             </button>
           `}
         </div>
@@ -1852,9 +1852,9 @@ function generateShareCard(trip, link, callback) {
 
   // 1. Draw background gradient
   const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
-  gradient.addColorStop(0, "#0F2D52");    // Deep Navy
-  gradient.addColorStop(0.5, "#0b1521");  // Darker shade
-  gradient.addColorStop(1, "#10B981");    // Saudi Green
+  gradient.addColorStop(0, "#2563EB");    // Vibrant Blue
+  gradient.addColorStop(0.5, "#7C3AED");  // Purple
+  gradient.addColorStop(1, "#EC4899");    // Pink
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -1877,7 +1877,7 @@ function generateShareCard(trip, link, callback) {
   ctx.translate(canvas.width / 2 - 22, 60);
   
   // Draw map paths
-  ctx.strokeStyle = "#10B981";
+  ctx.strokeStyle = "#7C3AED";
   ctx.lineWidth = 2.5;
   ctx.beginPath();
   ctx.moveTo(0, 10);
@@ -1909,9 +1909,7 @@ function generateShareCard(trip, link, callback) {
   ctx.font = `800 24px Cairo, Outfit, sans-serif`;
   ctx.fillText(isAr ? "جدول" : "Jadwal", canvas.width / 2, 140);
   
-  ctx.font = `600 13px Cairo, Outfit, sans-serif`;
-  ctx.fillStyle = "#10B981";
-  ctx.fillText(isAr ? "منصة السياحة السعودية الذكية" : "Saudi Smart Tourism Platform", canvas.width / 2, 160);
+  // Subtitle under logo removed
 
   // Divider
   ctx.strokeStyle = "rgba(255, 255, 255, 0.1)";

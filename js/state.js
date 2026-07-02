@@ -14,15 +14,15 @@ const TRANSLATIONS = {
   ar: {
     // Navbar
     logo: "جدول",
-    logoSub: "منصة السياحة السعودية الذكية",
+    logoSub: "",
     navSearchPlaceholder: "ابحث عن مدينة، معلم...",
     newsletterTitle: "النشرة البريدية",
     newsletterDesc: "اشترك للحصول على آخر الفعاليات والوجهات والخصومات الحصرية.",
     newsletterBtn: "اشترك الآن",
     newsletterSuccess: "شكراً لاشتراكك في نشرتنا البريدية!",
     navHome: "الرئيسية",
-    navExplore: "استكشف المدن",
-    navPlanner: "مخطط الرحلات AI",
+    navExplore: "استكشف",
+    navPlanner: "مخطط الرحلات",
     navProfile: "الملف الشخصي",
     navAdmin: "لوحة التحكم",
     navLogin: "تسجيل الدخول",
@@ -44,7 +44,7 @@ const TRANSLATIONS = {
     loginRequired: "يرجى تسجيل الدخول أولاً لإجراء هذه العملية",
 
     // Home View
-    heroTitle: "اكتشف سحر المملكة العربية السعودية",
+    heroTitle: "اكتشف السعودية",
     heroSubtitle: "خطط لرحلتك القادمة بمساعد الذكاء الاصطناعي الذكي، واستكشف أفضل الوجهات السياحية والفعاليات الحالية.",
     startPlanning: "ابدأ التخطيط الآن",
     exploreCities: "استكشف وجهاتنا",
@@ -52,7 +52,7 @@ const TRANSLATIONS = {
     upcomingEvents: "الفعاليات الحالية والقادمة",
     viewAll: "عرض الكل",
     searchHeroPlaceholder: "ابحث عن مدينة، معلم، أو مطعم...",
-    vibrantTag: "منعش وحيوي",
+    vibrantTag: "",
 
     // Explorer / Cities View
     explorerTitle: "استكشف الوجهات السياحية",
@@ -91,9 +91,9 @@ const TRANSLATIONS = {
     reviewSuccess: "شكراً لك! تم نشر مراجعتك بنجاح.",
 
     // AI Planner
-    plannerTitle: "مخطط الرحلات الذكي بالذكاء الاصطناعي",
+    plannerTitle: "مخطط الرحلات",
     plannerIntro: "أجب عن بضعة أسئلة بسيطة، ودع ذكاءنا الاصطناعي يولد لك جدولاً سياحياً مخصصاً بالكامل لرحلتك القادمة.",
-    questionCity: "ما هي المدينة التي ترغب بزيارتها؟",
+    questionCity: "اختر المدينة",
     questionTripType: "هل الرحلة سياحة داخل مدينتك الحالية أم سفر؟",
     tripTypeLocal: "سياحة محلية (داخل مدينتي)",
     tripTypeTravel: "سفر وسياحة خارجية",
@@ -212,15 +212,15 @@ const TRANSLATIONS = {
   en: {
     // Navbar
     logo: "Jadwal",
-    logoSub: "Saudi Smart Tourism Platform",
+    logoSub: "",
     navSearchPlaceholder: "Search cities, landmarks, cafes...",
     newsletterTitle: "Newsletter",
     newsletterDesc: "Subscribe to receive the latest updates, peak events, and exclusive travel guides.",
     newsletterBtn: "Subscribe",
     newsletterSuccess: "Thank you for subscribing to our newsletter!",
     navHome: "Home",
-    navExplore: "Explore Cities",
-    navPlanner: "AI Itinerary",
+    navExplore: "Explore",
+    navPlanner: "Itinerary",
     navProfile: "My Profile",
     navAdmin: "Dashboard",
     navLogin: "Login",
@@ -242,7 +242,7 @@ const TRANSLATIONS = {
     loginRequired: "Please log in first to perform this action",
 
     // Home View
-    heroTitle: "Discover the Magic of Saudi Arabia",
+    heroTitle: "Discover Saudi",
     heroSubtitle: "Plan your next journey with our advanced AI assistant, exploring peak attractions and seasonal events.",
     startPlanning: "Start AI Planning",
     exploreCities: "Explore Destinations",
@@ -250,7 +250,7 @@ const TRANSLATIONS = {
     upcomingEvents: "Current & Upcoming Events",
     viewAll: "View All",
     searchHeroPlaceholder: "Search cities, landmarks, restaurants...",
-    vibrantTag: "Vibrant & Fresh",
+    vibrantTag: "",
 
     // Explorer / Cities View
     explorerTitle: "Explore Saudi Destinations",
@@ -289,9 +289,9 @@ const TRANSLATIONS = {
     reviewSuccess: "Thank you! Your review has been posted successfully.",
 
     // AI Planner
-    plannerTitle: "AI-Powered Smart Travel Planner",
+    plannerTitle: "Travel Planner",
     plannerIntro: "Answer a few quick questions, and let our custom AI generate a highly detailed, personalized travel plan.",
-    questionCity: "Which city would you like to visit?",
+    questionCity: "Select City",
     questionTripType: "Is this trip within your home city or travel?",
     tripTypeLocal: "Local Tourism (Inside home city)",
     tripTypeTravel: "Travel / Exploration",
