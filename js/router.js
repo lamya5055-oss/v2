@@ -39,7 +39,9 @@ class Router {
       budget: "2",
       travelers: 2,
       daysCount: 3,
+      startDate: new Date().toISOString().split('T')[0],
       startTime: "09:00",
+      endTime: "22:00",
       interests: [],
       activityLevel: "medium",
       favoritesOption: "favMerge"
@@ -871,7 +873,7 @@ class Router {
               <div class="option-card ${this.plannerAnswers.budget==='4'?'selected':''}" data-budget="4">${state.t("budgetLuxury")}</div>
             </div>
 
-            <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
               <div class="form-group">
                 <label>${state.t("questionTravelers")}</label>
                 <input type="number" id="q-travelers" min="1" max="20" value="${this.plannerAnswers.travelers}">
@@ -879,6 +881,21 @@ class Router {
               <div class="form-group">
                 <label>${state.t("questionDays")}</label>
                 <input type="number" id="q-days" min="1" max="7" value="${this.plannerAnswers.daysCount}">
+              </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap: 12px;">
+              <div class="form-group">
+                <label>${state.t("questionStartDate")}</label>
+                <input type="date" id="q-start-date" value="${this.plannerAnswers.startDate}">
+              </div>
+              <div class="form-group">
+                <label>${state.t("questionStartTime")}</label>
+                <input type="time" id="q-start-time" value="${this.plannerAnswers.startTime}">
+              </div>
+              <div class="form-group">
+                <label>${state.t("questionEndTime")}</label>
+                <input type="time" id="q-end-time" value="${this.plannerAnswers.endTime}">
               </div>
             </div>
           </div>
@@ -994,6 +1011,15 @@ class Router {
         });
         document.getElementById("q-days").addEventListener("input", (e) => {
           this.plannerAnswers.daysCount = parseInt(e.target.value) || 3;
+        });
+        document.getElementById("q-start-date").addEventListener("input", (e) => {
+          this.plannerAnswers.startDate = e.target.value;
+        });
+        document.getElementById("q-start-time").addEventListener("input", (e) => {
+          this.plannerAnswers.startTime = e.target.value;
+        });
+        document.getElementById("q-end-time").addEventListener("input", (e) => {
+          this.plannerAnswers.endTime = e.target.value;
         });
       }
 
@@ -1176,7 +1202,7 @@ class Router {
         const tripCopy = JSON.parse(JSON.stringify(trip));
         const base64 = btoa(unescape(encodeURIComponent(JSON.stringify(tripCopy))));
         const link = `${window.location.origin}${window.location.pathname}#planner?share=${base64}`;
-        showShareModal(link);
+        showShareModal(link, trip);
       });
 
       // SMS Invitation
@@ -1631,7 +1657,7 @@ window.router = router; // Global variable
 
 // --- MODAL DIALOG HELPERS ---
 
-function showShareModal(link) {
+function showShareModal(link, trip) {
   let modal = document.getElementById("custom-share-modal");
   if (!modal) {
     modal = document.createElement("div");
@@ -1639,32 +1665,86 @@ function showShareModal(link) {
     modal.className = "modal-overlay";
     document.body.appendChild(modal);
   }
+  
+  const isAr = state.lang === 'ar';
+  
   modal.innerHTML = `
-    <div class="modal-content" style="max-width: 480px;">
+    <div class="modal-content" style="max-width: 500px; padding: 24px;">
       <button class="modal-close-btn">&times;</button>
       <h2 style="font-size: 1.5rem; font-weight: 800; color: var(--primary); margin-bottom: 8px;">
-        ${state.lang === 'ar' ? 'مشاركة جدول الرحلة' : 'Share Itinerary'}
+        ${isAr ? 'مشاركة جدول الرحلة' : 'Share Itinerary'}
       </h2>
-      <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 16px;">
-        ${state.lang === 'ar' ? 'انسخ الرابط أدناه لمشاركة هذا الجدول مع أصدقائك:' : 'Copy the link below to share this schedule with your friends:'}
+      
+      <!-- Preview Image Area -->
+      <div id="share-card-preview-container" style="min-height: 250px; display: flex; align-items: center; justify-content: center; background-color: var(--bg); border-radius: var(--radius-sm); margin-bottom: 20px; overflow: hidden; border: 1px solid var(--border-color);">
+        <div style="text-align: center; color: var(--text-muted); padding: 20px;">
+          <div class="btn-loading-spinner" style="border-top-color: var(--primary); width: 28px; height: 28px; margin-bottom: 12px;"></div>
+          <p style="font-size: 0.85rem;">${isAr ? 'جاري إنشاء بطاقة المشاركة الذكية...' : 'Generating smart share card...'}</p>
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 12px; margin-bottom: 20px;">
+        <button class="btn btn-primary" id="btn-download-share-card" style="flex: 1; padding: 10px; display: flex; align-items: center; justify-content: center; gap: 8px;" disabled>
+          <i data-lucide="download" style="width: 16px; height: 16px;"></i> ${isAr ? 'تحميل كصورة' : 'Download Image'}
+        </button>
+        <button class="btn btn-secondary" id="btn-close-share-modal" style="flex: 1; padding: 10px; display: flex; align-items: center; justify-content: center; gap: 8px;">
+          <i data-lucide="x" style="width: 16px; height: 16px;"></i> ${isAr ? 'إغلاق' : 'Close'}
+        </button>
+      </div>
+
+      <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 10px;">
+        ${isAr ? 'أو انسخ رابط الرحلة التفاعلي المباشر:' : 'Or copy the live interactive trip link:'}
       </p>
       <div class="share-link-box">
         <input type="text" class="share-link-input" value="${link}" readonly id="share-link-val">
-        <button class="btn btn-primary" id="btn-copy-share-link" style="padding: 6px 12px; font-size: 0.85rem;">
-          ${state.lang === 'ar' ? 'نسخ' : 'Copy'}
+        <button class="btn btn-secondary" id="btn-copy-share-link" style="padding: 6px 12px; font-size: 0.85rem;">
+          ${isAr ? 'نسخ' : 'Copy'}
         </button>
       </div>
     </div>
   `;
   modal.classList.add("active");
+  if (typeof lucide !== "undefined") {
+    lucide.createIcons();
+  }
   
   modal.querySelector(".modal-close-btn").addEventListener("click", () => modal.classList.remove("active"));
+  modal.querySelector("#btn-close-share-modal").addEventListener("click", () => modal.classList.remove("active"));
+  
+  // Copy link functionality
   modal.querySelector("#btn-copy-share-link").addEventListener("click", () => {
     const input = document.getElementById("share-link-val");
     input.select();
     navigator.clipboard.writeText(input.value);
     state.notify("تم نسخ الرابط بنجاح", "Share link copied to clipboard", "success");
-    modal.classList.remove("active");
+  });
+
+  // Generate Share Card
+  generateShareCard(trip, link, (dataUrl) => {
+    const previewContainer = document.getElementById("share-card-preview-container");
+    if (previewContainer) {
+      previewContainer.innerHTML = `
+        <img src="${dataUrl}" alt="Share Card" style="width: 100%; height: auto; display: block; border-radius: inherit;">
+      `;
+    }
+    const downloadBtn = document.getElementById("btn-download-share-card");
+    if (downloadBtn) {
+      downloadBtn.disabled = false;
+      
+      // Clean up previous listeners if any
+      const newBtn = downloadBtn.cloneNode(true);
+      downloadBtn.parentNode.replaceChild(newBtn, downloadBtn);
+      
+      newBtn.addEventListener("click", () => {
+        const a = document.createElement("a");
+        a.href = dataUrl;
+        a.download = `${trip.name || (isAr ? 'جدول_رحلتي' : 'my_itinerary')}.png`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        state.notify("تم تحميل الصورة بنجاح", "Image downloaded successfully", "success");
+      });
+    }
   });
 }
 
@@ -1759,4 +1839,213 @@ function showSimulatedSMS(invitation) {
     modal.classList.remove("active");
     window.location.hash = `#invite?id=${invitation.id}`;
   });
+}
+
+
+
+// --- HTML5 Canvas Share Card Generator ---
+function generateShareCard(trip, link, callback) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 600;
+  canvas.height = 850;
+  const ctx = canvas.getContext("2d");
+
+  // 1. Draw background gradient
+  const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  gradient.addColorStop(0, "#0F2D52");    // Deep Navy
+  gradient.addColorStop(0.5, "#0b1521");  // Darker shade
+  gradient.addColorStop(1, "#10B981");    // Saudi Green
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // 2. Draw card overlay glassmorphic frame
+  ctx.fillStyle = "rgba(255, 255, 255, 0.07)";
+  ctx.beginPath();
+  if (ctx.roundRect) {
+    ctx.roundRect(30, 30, canvas.width - 60, canvas.height - 60, 20);
+  } else {
+    ctx.rect(30, 30, canvas.width - 60, canvas.height - 60);
+  }
+  ctx.fill();
+
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.15)";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // 3. Draw App Logo (Map and Pin)
+  ctx.save();
+  ctx.translate(canvas.width / 2 - 22, 60);
+  
+  // Draw map paths
+  ctx.strokeStyle = "#10B981";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(0, 10);
+  ctx.lineTo(15, 0);
+  ctx.lineTo(30, 10);
+  ctx.lineTo(45, 0);
+  ctx.lineTo(45, 35);
+  ctx.lineTo(30, 45);
+  ctx.lineTo(15, 35);
+  ctx.lineTo(0, 45);
+  ctx.closePath();
+  ctx.stroke();
+  
+  // Draw route
+  ctx.strokeStyle = "#F59E0B";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath();
+  ctx.moveTo(8, 28);
+  ctx.quadraticCurveTo(22, 18, 38, 12);
+  ctx.stroke();
+  ctx.restore();
+
+  // 4. Draw Brand Title
+  const isAr = state.lang === "ar";
+  ctx.fillStyle = "#ffffff";
+  ctx.textAlign = "center";
+  
+  ctx.font = `800 24px Cairo, Outfit, sans-serif`;
+  ctx.fillText(isAr ? "جدول" : "Jadwal", canvas.width / 2, 140);
+  
+  ctx.font = `600 13px Cairo, Outfit, sans-serif`;
+  ctx.fillStyle = "#10B981";
+  ctx.fillText(isAr ? "منصة السياحة السعودية الذكية" : "Saudi Smart Tourism Platform", canvas.width / 2, 160);
+
+  // Divider
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.1)";
+  ctx.beginPath();
+  ctx.moveTo(80, 185);
+  ctx.lineTo(canvas.width - 80, 185);
+  ctx.stroke();
+
+  // 5. Draw Plan Info
+  ctx.fillStyle = "#ffffff";
+  ctx.font = `800 30px Cairo, Outfit, sans-serif`;
+  const planName = trip.name || (isAr ? "خطة رحلتي السياحية" : "My Tourist Itinerary");
+  ctx.fillText(planName, canvas.width / 2, 235);
+
+  ctx.fillStyle = "#e2e8f0";
+  ctx.font = `600 18px Cairo, Outfit, sans-serif`;
+  const cityLabel = isAr ? `الوجهة: ${trip.cityName.ar}` : `Destination: ${trip.cityName.en}`;
+  ctx.fillText(cityLabel, canvas.width / 2, 275);
+
+  const dateLabel = isAr 
+    ? `التاريخ: ${trip.startDate || new Date().toLocaleDateString('ar-SA')}` 
+    : `Date: ${trip.startDate || new Date().toLocaleDateString('en-US')}`;
+  ctx.font = `500 15px Cairo, Outfit, sans-serif`;
+  ctx.fillStyle = "#a0aec0";
+  ctx.fillText(dateLabel, canvas.width / 2, 310);
+
+  // 6. Draw Highlighted Places (Top 3 places)
+  ctx.fillStyle = "#ffffff";
+  ctx.font = `800 19px Cairo, Outfit, sans-serif`;
+  ctx.fillText(isAr ? "أبرز المعالم والوجهات" : "Highlight Attractions", canvas.width / 2, 365);
+
+  const highlights = [];
+  trip.days.forEach(day => {
+    if (day.morning && highlights.length < 3) highlights.push(day.morning);
+    if (day.afternoon && highlights.length < 3) highlights.push(day.afternoon);
+    if (day.evening && highlights.length < 3) highlights.push(day.evening);
+  });
+
+  highlights.forEach((place, index) => {
+    const yPos = 415 + index * 70;
+    
+    // Draw place container background
+    ctx.fillStyle = "rgba(255, 255, 255, 0.05)";
+    ctx.beginPath();
+    if (ctx.roundRect) {
+      ctx.roundRect(70, yPos - 30, canvas.width - 140, 55, 12);
+    } else {
+      ctx.rect(70, yPos - 30, canvas.width - 140, 55);
+    }
+    ctx.fill();
+
+    // Draw index badge
+    ctx.fillStyle = "#10B981";
+    ctx.beginPath();
+    ctx.arc(isAr ? canvas.width - 105 : 105, yPos - 2, 14, 0, 2 * Math.PI);
+    ctx.fill();
+    
+    ctx.fillStyle = "#ffffff";
+    ctx.font = `bold 13px Cairo, Outfit, sans-serif`;
+    ctx.fillText(index + 1, isAr ? canvas.width - 105 : 105, yPos + 3);
+
+    // Draw place name
+    ctx.textAlign = isAr ? "right" : "left";
+    ctx.font = `bold 16px Cairo, Outfit, sans-serif`;
+    const placeName = isAr ? place.name.ar : place.name.en;
+    if (isAr) {
+      ctx.fillText(placeName, canvas.width - 135, yPos + 3);
+    } else {
+      ctx.fillText(placeName, 135, yPos + 3);
+    }
+  });
+
+  // 7. Load and Draw QR Code
+  ctx.textAlign = "center";
+  const qrSize = 130;
+  const qrX = canvas.width / 2 - qrSize / 2;
+  const qrY = 620;
+
+  const drawQRPlaceholder = () => {
+    ctx.fillStyle = "rgba(255, 255, 255, 0.1)";
+    ctx.beginPath();
+    if (ctx.roundRect) {
+      ctx.roundRect(qrX, qrY, qrSize, qrSize, 10);
+    } else {
+      ctx.rect(qrX, qrY, qrSize, qrSize);
+    }
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = `bold 12px Cairo, Outfit, sans-serif`;
+    ctx.fillText("[QR Code]", canvas.width / 2, qrY + qrSize / 2);
+    
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = `600 13px Cairo, Outfit, sans-serif`;
+    ctx.fillText(
+      isAr ? "امسح الرمز المربع لاستعراض كامل الخطة وتفاصيلها" : "Scan QR code to view full plan & details",
+      canvas.width / 2,
+      qrY + qrSize + 30
+    );
+    
+    callback(canvas.toDataURL("image/png"));
+  };
+
+  const qrImg = new Image();
+  qrImg.crossOrigin = "anonymous";
+  qrImg.onload = () => {
+    try {
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      if (ctx.roundRect) {
+        ctx.roundRect(qrX - 10, qrY - 10, qrSize + 20, qrSize + 20, 10);
+      } else {
+        ctx.rect(qrX - 10, qrY - 10, qrSize + 20, qrSize + 20);
+      }
+      ctx.fill();
+      
+      ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
+
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = `600 13px Cairo, Outfit, sans-serif`;
+      ctx.fillText(
+        isAr ? "امسح الرمز المربع لاستعراض كامل الخطة وتفاصيلها" : "Scan QR code to view full plan & details",
+        canvas.width / 2,
+        qrY + qrSize + 30
+      );
+
+      callback(canvas.toDataURL("image/png"));
+    } catch (e) {
+      console.error("CORS issue drawing QR code on canvas, using fallback placeholder", e);
+      drawQRPlaceholder();
+    }
+  };
+  qrImg.onerror = () => {
+    drawQRPlaceholder();
+  };
+  
+  qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(link)}`;
 }

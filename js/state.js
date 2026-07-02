@@ -100,7 +100,9 @@ const TRANSLATIONS = {
     questionBudget: "ما هي فئة الميزانية المحددة للرحلة؟",
     questionTravelers: "كم عدد الأشخاص المشاركين في الرحلة؟",
     questionDays: "كم عدد أيام الرحلة؟",
+    questionStartDate: "ما هو تاريخ بدء الرحلة؟",
     questionStartTime: "ما هو وقت البدء اليومي المفضل للأنشطة؟",
+    questionEndTime: "ما هو وقت الانتهاء اليومي المفضل للأنشطة؟",
     questionInterests: "ما هي اهتماماتك المفضلة؟ (اختر ما تشاء)",
     questionActivityLevel: "ما هو مستوى النشاط البدني المفضل؟",
     activityLow: "مريح (مشاهدة واسترخاء)",
@@ -296,7 +298,9 @@ const TRANSLATIONS = {
     questionBudget: "What is your budget tier?",
     questionTravelers: "How many travelers are participating?",
     questionDays: "How many days is the trip?",
+    questionStartDate: "What is the trip start date?",
     questionStartTime: "Preferred daily activity start time?",
+    questionEndTime: "Preferred daily activity end time?",
     questionInterests: "Select your interests (Choose multiple)",
     questionActivityLevel: "Preferred physical activity level?",
     activityLow: "Relaxed (Leisure sightseeing)",
@@ -417,7 +421,30 @@ class StateManager {
 
   initDatabase() {
     if (!localStorage.getItem("jadwal_users")) {
-      localStorage.setItem("jadwal_users", JSON.stringify(DEFAULT_USERS));
+      const hashedDefaultUsers = DEFAULT_USERS.map(u => {
+        const hashedPassword = (typeof dcodeIO !== 'undefined' && dcodeIO.bcrypt)
+          ? dcodeIO.bcrypt.hashSync(u.password, 10)
+          : u.password;
+        return { ...u, password: hashedPassword };
+      });
+      localStorage.setItem("jadwal_users", JSON.stringify(hashedDefaultUsers));
+    } else {
+      // In case they exist in localStorage but passwords are not hashed yet, migrate them
+      try {
+        const users = JSON.parse(localStorage.getItem("jadwal_users")) || [];
+        let updated = false;
+        users.forEach(u => {
+          if (u.password && !u.password.startsWith('$2') && typeof dcodeIO !== 'undefined' && dcodeIO.bcrypt) {
+            u.password = dcodeIO.bcrypt.hashSync(u.password, 10);
+            updated = true;
+          }
+        });
+        if (updated) {
+          localStorage.setItem("jadwal_users", JSON.stringify(users));
+        }
+      } catch (e) {
+        console.error("Error migrating passwords to bcrypt:", e);
+      }
     }
     if (!localStorage.getItem("jadwal_favorites")) {
       localStorage.setItem("jadwal_favorites", JSON.stringify([]));
@@ -491,17 +518,67 @@ class StateManager {
 
   // Users Auth Methods
   login(emailOrPhone, password) {
-    const users = JSON.parse(localStorage.getItem("jadwal_users"));
-    const user = users.find(u => (u.email === emailOrPhone || u.mobile === emailOrPhone) && u.password === password);
+    const emailKey = emailOrPhone.trim().toLowerCase();
+    
+    // Check brute-force rate limit
+    let failedAttempts = JSON.parse(localStorage.getItem("jadwal_failed_attempts")) || {};
+    const record = failedAttempts[emailKey];
+    if (record && record.lockUntil && record.lockUntil > Date.now()) {
+      const remainingSecs = Math.ceil((record.lockUntil - Date.now()) / 1000);
+      const msgAr = `تم حظر محاولات الدخول مؤقتاً. يرجى المحاولة بعد ${remainingSecs} ثانية.`;
+      const msgEn = `Too many failed attempts. Please try again in ${remainingSecs} seconds.`;
+      this.notify(msgAr, msgEn, "error");
+      return { success: false, errorField: "email", messageAr: msgAr, messageEn: msgEn };
+    }
+
+    const users = JSON.parse(localStorage.getItem("jadwal_users")) || [];
+    const user = users.find(u => u.email.trim().toLowerCase() === emailKey || u.mobile.trim() === emailOrPhone.trim());
     
     if (!user) {
-      this.notify("بيانات الدخول غير صحيحة", "Invalid login credentials", "error");
-      return false;
+      const msgAr = "هذا البريد الإلكتروني غير مسجل.";
+      const msgEn = "This email is not registered.";
+      this.notify(msgAr, msgEn, "error");
+      
+      // Track failed attempt
+      this.registerFailedAttempt(emailKey);
+      
+      return { success: false, errorField: "email", messageAr: msgAr, messageEn: msgEn };
+    }
+
+    // Verify Password using bcrypt
+    const isPasswordCorrect = (typeof dcodeIO !== 'undefined' && dcodeIO.bcrypt)
+      ? (user.password.startsWith('$2') ? dcodeIO.bcrypt.compareSync(password, user.password) : user.password === password)
+      : user.password === password;
+
+    if (!isPasswordCorrect) {
+      const msgAr = "كلمة المرور غير صحيحة.";
+      const msgEn = "Incorrect password.";
+      this.notify(msgAr, msgEn, "error");
+      
+      // Track failed attempt
+      this.registerFailedAttempt(emailKey);
+      
+      return { success: false, errorField: "password", messageAr: msgAr, messageEn: msgEn };
     }
     
     if (user.status === "blocked") {
-      this.notify("هذا الحساب محظور حالياً", "This account is currently blocked", "error");
-      return false;
+      const msgAr = "هذا الحساب محظور حالياً.";
+      const msgEn = "This account is currently blocked.";
+      this.notify(msgAr, msgEn, "error");
+      return { success: false, errorField: "email", messageAr: msgAr, messageEn: msgEn };
+    }
+
+    if (user.status === "disabled" || user.status === "inactive") {
+      const msgAr = "هذا الحساب غير نشط أو معطل.";
+      const msgEn = "This account is inactive or disabled.";
+      this.notify(msgAr, msgEn, "error");
+      return { success: false, errorField: "email", messageAr: msgAr, messageEn: msgEn };
+    }
+
+    // Success: Reset rate limit
+    if (failedAttempts[emailKey]) {
+      delete failedAttempts[emailKey];
+      localStorage.setItem("jadwal_failed_attempts", JSON.stringify(failedAttempts));
     }
 
     this.activeUser = user;
@@ -509,53 +586,64 @@ class StateManager {
     this.addLog(user.email, "User Login", "Successful authentication session");
     this.notify(this.t("toastLoggedIn"), this.t("toastLoggedIn"), "success");
     this.notifyListeners();
-    return true;
+    return { success: true };
   }
 
-  loginWithGoogle() {
-    // Simulated Google Authentication
-    const user = { id: "google_" + Date.now(), email: "google.tourist@gmail.com", name: "زائر جوجل / Google Guest", role: "user", status: "active" };
-    this.activeUser = user;
-    
-    // Add to users database if not exists
-    const users = JSON.parse(localStorage.getItem("jadwal_users")) || [];
-    if (!users.find(u => u.email === user.email)) {
-      users.push(user);
-      localStorage.setItem("jadwal_users", JSON.stringify(users));
+  registerFailedAttempt(emailKey) {
+    let failedAttempts = JSON.parse(localStorage.getItem("jadwal_failed_attempts")) || {};
+    const record = failedAttempts[emailKey] || { count: 0, lockUntil: 0 };
+    record.count += 1;
+    if (record.count >= 5) {
+      record.lockUntil = Date.now() + 60 * 1000; // 60 seconds lock
     }
-
-    localStorage.setItem("jadwal_session", JSON.stringify(user));
-    this.addLog(user.email, "Google Auth Login", "Logged in using oauth mock");
-    this.notify(this.t("toastLoggedIn"), this.t("toastLoggedIn"), "success");
-    this.notifyListeners();
-    return true;
+    failedAttempts[emailKey] = record;
+    localStorage.setItem("jadwal_failed_attempts", JSON.stringify(failedAttempts));
   }
 
   signup(name, email, phone, password) {
-    const users = JSON.parse(localStorage.getItem("jadwal_users"));
-    if (users.find(u => u.email === email || u.mobile === phone)) {
-      this.notify("البريد أو الجوال مسجل مسبقاً", "Email or Mobile already registered", "error");
-      return false;
+    const emailKey = email.trim().toLowerCase();
+    const users = JSON.parse(localStorage.getItem("jadwal_users")) || [];
+    
+    // Check if email already exists
+    if (users.find(u => u.email.trim().toLowerCase() === emailKey)) {
+      const msgAr = "يوجد حساب مسجل بهذا البريد الإلكتروني.";
+      const msgEn = "There is an account registered with this email.";
+      this.notify(msgAr, msgEn, "error");
+      return { success: false, errorField: "email", messageAr: msgAr, messageEn: msgEn };
     }
+
+    // Check if mobile already exists
+    if (users.find(u => u.mobile.trim() === phone.trim())) {
+      const msgAr = "رقم الجوال مسجل مسبقاً.";
+      const msgEn = "This mobile number is already registered.";
+      this.notify(msgAr, msgEn, "error");
+      return { success: false, errorField: "phone", messageAr: msgAr, messageEn: msgEn };
+    }
+
+    // Hash the password with bcrypt
+    const hashedPassword = (typeof dcodeIO !== 'undefined' && dcodeIO.bcrypt)
+      ? dcodeIO.bcrypt.hashSync(password, 10)
+      : password;
 
     const newUser = {
       id: "u_" + Date.now(),
-      email: email,
-      mobile: phone,
-      password: password,
-      name: name,
+      email: email.trim(),
+      mobile: phone.trim(),
+      password: hashedPassword,
+      name: name.trim(),
       role: "user",
       status: "active"
     };
 
     users.push(newUser);
     localStorage.setItem("jadwal_users", JSON.stringify(users));
+    
     this.activeUser = newUser;
     localStorage.setItem("jadwal_session", JSON.stringify(newUser));
-    this.addLog(email, "Account Registration", "New account created");
+    this.addLog(email.trim(), "Account Registration", "New account created");
     this.notify(this.t("toastSignedUp"), this.t("toastSignedUp"), "success");
     this.notifyListeners();
-    return true;
+    return { success: true };
   }
 
   logout() {

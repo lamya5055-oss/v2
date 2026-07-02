@@ -119,49 +119,340 @@ export function initAuthModal() {
   }
 
   const renderModalContent = (mode = "login") => {
+    const lang = state.lang;
+    const isAr = lang === "ar";
+    
+    // Localized labels and validation messages
+    const labels = {
+      title: isAr ? "مرحباً بك في جدول" : "Welcome to Jadwal",
+      subtitle: isAr ? "سجل الدخول لتخصيص رحلتك، وحفظ مفضلتك، وجدول أوقاتك" : "Log in to personalize your schedules, save favorites, and manage trips",
+      name: isAr ? "الاسم الكامل" : "Full Name",
+      phone: isAr ? "رقم الجوال (+9665xxxxxxxx)" : "Mobile Number (+9665xxxxxxxx)",
+      email: isAr ? "البريد الإلكتروني" : "Email Address",
+      password: isAr ? "كلمة المرور" : "Password",
+      confirmPassword: isAr ? "تأكيد كلمة المرور" : "Confirm Password",
+      loginBtn: isAr ? "دخول" : "Log In",
+      signupBtn: isAr ? "إنشاء حساب جديد" : "Create New Account",
+      switchToSignup: isAr ? "ليس لديك حساب؟ سجل الآن" : "Don't have an account? Sign up now",
+      switchToLogin: isAr ? "لديك حساب بالفعل؟ سجل دخولك" : "Already have an account? Log in",
+      
+      errNameRequired: isAr ? "الاسم الكامل مطلوب." : "Full name is required.",
+      errPhoneFormat: isAr ? "رقم الجوال يجب أن يكون بالصيغة +9665xxxxxxxx (12 رقماً)." : "Mobile number must be in the format +9665xxxxxxxx (12 digits).",
+      errEmailFormat: isAr ? "صيغة البريد الإلكتروني غير صحيحة." : "Invalid email format.",
+      errPassLength: isAr ? "يجب أن تكون كلمة المرور 8 رموز على الأقل." : "Password must be at least 8 characters long.",
+      errPassMismatch: isAr ? "كلمتا المرور غير متطابقتين." : "Passwords do not match.",
+      
+      strengthWeak: isAr ? "ضعيفة" : "Weak",
+      strengthMedium: isAr ? "متوسطة" : "Medium",
+      strengthStrong: isAr ? "قوية" : "Strong",
+      strengthRules: isAr 
+        ? "يجب أن تحتوي على: 8 رموز، حرف كبير، حرف صغير، رقم، ورمز خاص." 
+        : "Must include: 8 chars, uppercase, lowercase, number, and special char."
+    };
+
     modal.innerHTML = `
       <div class="modal-content">
         <button class="modal-close-btn">&times;</button>
-        <h2 style="font-size: 1.6rem; font-weight: 800; color: var(--primary); margin-bottom: 8px;">${state.t("authTitle")}</h2>
-        <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 24px;">${state.t("authSubtitle")}</p>
+        <h2 style="font-size: 1.6rem; font-weight: 800; color: var(--primary); margin-bottom: 8px;">${labels.title}</h2>
+        <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 24px;">${labels.subtitle}</p>
         
         <form id="auth-form" style="display: flex; flex-direction: column; gap: 16px;">
           ${mode === "signup" ? `
-            <div class="form-group">
-              <label>${state.t("fullNamePlaceholder")}</label>
-              <input type="text" id="auth-name" required placeholder="${state.t("fullNamePlaceholder")}">
+            <div class="form-group" id="group-auth-name">
+              <label>${labels.name}</label>
+              <input type="text" id="auth-name" required placeholder="${labels.name}">
+              <span class="field-error-msg" id="auth-name-error"></span>
             </div>
-            <div class="form-group">
-              <label>${state.t("phonePlaceholder")}</label>
-              <input type="tel" id="auth-phone" required placeholder="${state.t("phonePlaceholder")}">
+            <div class="form-group" id="group-auth-phone">
+              <label>${labels.phone}</label>
+              <input type="tel" id="auth-phone" required placeholder="+9665xxxxxxxx">
+              <span class="field-error-msg" id="auth-phone-error"></span>
             </div>
           ` : ""}
-          <div class="form-group">
-            <label>${state.t("emailPlaceholder")}</label>
+          
+          <div class="form-group" id="group-auth-email">
+            <label>${labels.email}</label>
             <input type="email" id="auth-email" required placeholder="name@example.com">
-          </div>
-          <div class="form-group">
-            <label>${state.t("passwordPlaceholder")}</label>
-            <input type="password" id="auth-password" required placeholder="${state.t("passwordPlaceholder")}">
+            <span class="field-error-msg" id="auth-email-error"></span>
           </div>
           
-          <button type="submit" class="btn btn-primary" style="padding: 12px; width: 100%; margin-top: 10px;">
-            ${mode === "login" ? state.t("loginBtn") : state.t("signupBtn")}
+          <div class="form-group" id="group-auth-password">
+            <label>${labels.password}</label>
+            <div class="password-wrapper">
+              <input type="password" id="auth-password" required placeholder="${labels.password}">
+              <button type="button" class="password-toggle-btn" data-toggle="auth-password" aria-label="Toggle Password Visibility">
+                <i data-lucide="eye" style="width: 18px; height: 18px;"></i>
+              </button>
+            </div>
+            <span class="field-error-msg" id="auth-password-error"></span>
+            
+            ${mode === "signup" ? `
+              <div class="password-strength-container">
+                <div class="password-strength-bar-bg">
+                  <div class="password-strength-bar" id="strength-bar"></div>
+                </div>
+                <span class="password-strength-text" id="strength-text" style="font-size: 0.8rem; margin-top: 2px;"></span>
+              </div>
+            ` : ""}
+          </div>
+          
+          ${mode === "signup" ? `
+            <div class="form-group" id="group-auth-confirm-password">
+              <label>${labels.confirmPassword}</label>
+              <div class="password-wrapper">
+                <input type="password" id="auth-confirm-password" required placeholder="${labels.confirmPassword}">
+                <button type="button" class="password-toggle-btn" data-toggle="auth-confirm-password" aria-label="Toggle Password Visibility">
+                  <i data-lucide="eye" style="width: 18px; height: 18px;"></i>
+                </button>
+              </div>
+              <span class="field-error-msg" id="auth-confirm-password-error"></span>
+            </div>
+          ` : ""}
+          
+          <button type="submit" id="auth-submit-btn" class="btn btn-primary" style="padding: 12px; width: 100%; margin-top: 10px;">
+            ${mode === "login" ? labels.loginBtn : labels.signupBtn}
           </button>
         </form>
         
         <div style="text-align: center; margin-top: 20px; display: flex; flex-direction: column; gap: 12px;">
-          <button id="google-login-btn" class="btn btn-secondary" style="width: 100%; padding: 12px; display: flex; align-items: center; justify-content: center; gap: 8px;">
-            <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#EA4335" d="M12 5.04c1.66 0 3.2.57 4.38 1.69l3.27-3.27C17.67 1.48 14.98 1 12 1 7.35 1 3.4 3.65 1.5 7.54l3.87 3C6.3 7.8 8.9 5.04 12 5.04z"/><path fill="#4285F4" d="M23.49 12.27c0-.81-.07-1.59-.2-2.36H12v4.51h6.46c-.29 1.48-1.14 2.73-2.42 3.57l3.77 2.92c2.2-2.03 3.68-5.02 3.68-8.64z"/><path fill="#FBBC05" d="M5.37 14.78c-.24-.73-.38-1.5-.38-2.28s.14-1.55.38-2.28L1.5 7.22C.54 9.12 0 11.24 0 13.5s.54 4.38 1.5 6.28l3.87-3z"/><path fill="#34A853" d="M12 23c3.24 0 5.97-1.07 7.96-2.91l-3.77-2.92c-1.05.7-2.39 1.12-4.19 1.12-3.1 0-5.7-2.76-6.63-5.5l-3.87 3C3.4 20.35 7.35 23 12 23z"/></svg>
-            ${state.t("googleLoginBtn")}
-          </button>
-          
           <a href="#" id="toggle-auth-mode" style="font-size: 0.85rem; color: var(--primary); font-weight: 600; text-decoration: none;">
-            ${mode === "login" ? state.t("switchToSignup") : state.t("switchToLogin")}
+            ${mode === "login" ? labels.switchToSignup : labels.switchToLogin}
           </a>
         </div>
       </div>
     `;
+
+    // Process Lucide Icons
+    if (typeof lucide !== "undefined") {
+      lucide.createIcons();
+    }
+
+    // Select form elements
+    const form = modal.querySelector("#auth-form");
+    const submitBtn = modal.querySelector("#auth-submit-btn");
+    const emailInput = modal.querySelector("#auth-email");
+    const passwordInput = modal.querySelector("#auth-password");
+    
+    const nameInput = mode === "signup" ? modal.querySelector("#auth-name") : null;
+    const phoneInput = mode === "signup" ? modal.querySelector("#auth-phone") : null;
+    const confirmInput = mode === "signup" ? modal.querySelector("#auth-confirm-password") : null;
+    const strengthBar = mode === "signup" ? modal.querySelector("#strength-bar") : null;
+    const strengthText = mode === "signup" ? modal.querySelector("#strength-text") : null;
+
+    // Track touched fields
+    const touchedFields = {
+      name: false,
+      phone: false,
+      email: false,
+      password: false,
+      confirm: false
+    };
+
+    // Password Toggle Listeners
+    modal.querySelectorAll(".password-toggle-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const inputId = btn.getAttribute("data-toggle");
+        const input = modal.querySelector(`#${inputId}`);
+        const icon = btn.querySelector("i");
+        
+        if (input.type === "password") {
+          input.type = "text";
+          icon.setAttribute("data-lucide", "eye-off");
+        } else {
+          input.type = "password";
+          icon.setAttribute("data-lucide", "eye");
+        }
+        
+        if (typeof lucide !== "undefined") {
+          lucide.createIcons();
+        }
+      });
+    });
+
+    const validateForm = () => {
+      let isFormValid = true;
+
+      // 1. Validate Name
+      if (mode === "signup") {
+        const nameVal = nameInput.value.trim();
+        const group = modal.querySelector("#group-auth-name");
+        const errorSpan = modal.querySelector("#auth-name-error");
+        if (nameVal === "") {
+          isFormValid = false;
+          if (touchedFields.name) {
+            group.classList.add("has-error");
+            errorSpan.textContent = labels.errNameRequired;
+          } else {
+            group.classList.remove("has-error");
+            errorSpan.textContent = "";
+          }
+        } else {
+          group.classList.remove("has-error");
+          errorSpan.textContent = "";
+        }
+      }
+
+      // 2. Validate Phone
+      if (mode === "signup") {
+        const phoneVal = phoneInput.value.trim();
+        const group = modal.querySelector("#group-auth-phone");
+        const errorSpan = modal.querySelector("#auth-phone-error");
+        const isValidPhone = /^\+9665\d{8}$/.test(phoneVal);
+        if (!isValidPhone) {
+          isFormValid = false;
+          if (touchedFields.phone) {
+            group.classList.add("has-error");
+            errorSpan.textContent = labels.errPhoneFormat;
+          } else {
+            group.classList.remove("has-error");
+            errorSpan.textContent = "";
+          }
+        } else {
+          group.classList.remove("has-error");
+          errorSpan.textContent = "";
+        }
+      }
+
+      // 3. Validate Email
+      const emailVal = emailInput.value.trim();
+      const emailGroup = modal.querySelector("#group-auth-email");
+      const emailErrorSpan = modal.querySelector("#auth-email-error");
+      const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal);
+      if (!isValidEmail) {
+        isFormValid = false;
+        if (touchedFields.email) {
+          emailGroup.classList.add("has-error");
+          emailErrorSpan.textContent = labels.errEmailFormat;
+        } else {
+          emailGroup.classList.remove("has-error");
+          emailErrorSpan.textContent = "";
+        }
+      } else {
+        emailGroup.classList.remove("has-error");
+        emailErrorSpan.textContent = "";
+      }
+
+      // 4. Validate Password
+      const passVal = passwordInput.value;
+      const passGroup = modal.querySelector("#group-auth-password");
+      const passErrorSpan = modal.querySelector("#auth-password-error");
+      
+      if (mode === "signup") {
+        // Calculate strength score
+        let score = 0;
+        const hasLength = passVal.length >= 8;
+        const hasUpper = /[A-Z]/.test(passVal);
+        const hasLower = /[a-z]/.test(passVal);
+        const hasNumber = /[0-9]/.test(passVal);
+        const hasSpecial = /[^A-Za-z0-9]/.test(passVal);
+        
+        if (hasLength) score++;
+        if (hasUpper) score++;
+        if (hasLower) score++;
+        if (hasNumber) score++;
+        if (hasSpecial) score++;
+
+        // Update strength UI
+        if (passVal.length === 0) {
+          strengthBar.style.width = "0%";
+          strengthBar.style.backgroundColor = "transparent";
+          strengthText.className = "password-strength-text";
+          strengthText.textContent = "";
+        } else if (score <= 2) {
+          strengthBar.style.width = "33%";
+          strengthBar.style.backgroundColor = "var(--color-error)";
+          strengthText.className = "password-strength-text weak";
+          strengthText.textContent = `🔒 ${labels.strengthWeak} - ${labels.strengthRules}`;
+        } else if (score <= 4) {
+          strengthBar.style.width = "66%";
+          strengthBar.style.backgroundColor = "var(--color-warning)";
+          strengthText.className = "password-strength-text medium";
+          strengthText.textContent = `⚠️ ${labels.strengthMedium} - ${labels.strengthRules}`;
+        } else {
+          strengthBar.style.width = "100%";
+          strengthBar.style.backgroundColor = "var(--color-success)";
+          strengthText.className = "password-strength-text strong";
+          strengthText.textContent = `✅ ${labels.strengthStrong}`;
+        }
+
+        const isStrong = score === 5;
+        if (!isStrong) {
+          isFormValid = false;
+          if (touchedFields.password) {
+            passGroup.classList.add("has-error");
+            passErrorSpan.textContent = labels.errPassLength;
+          } else {
+            passGroup.classList.remove("has-error");
+            passErrorSpan.textContent = "";
+          }
+        } else {
+          passGroup.classList.remove("has-error");
+          passErrorSpan.textContent = "";
+        }
+      } else {
+        // Login mode password validation (just not empty)
+        if (passVal === "") {
+          isFormValid = false;
+          if (touchedFields.password) {
+            passGroup.classList.add("has-error");
+            passErrorSpan.textContent = isAr ? "كلمة المرور مطلوبة." : "Password is required.";
+          } else {
+            passGroup.classList.remove("has-error");
+            passErrorSpan.textContent = "";
+          }
+        } else {
+          passGroup.classList.remove("has-error");
+          passErrorSpan.textContent = "";
+        }
+      }
+
+      // 5. Validate Confirm Password
+      if (mode === "signup") {
+        const confirmVal = confirmInput.value;
+        const confirmGroup = modal.querySelector("#group-auth-confirm-password");
+        const confirmErrorSpan = modal.querySelector("#auth-confirm-password-error");
+        
+        if (confirmVal !== passVal || confirmVal === "") {
+          isFormValid = false;
+          if (touchedFields.confirm) {
+            confirmGroup.classList.add("has-error");
+            confirmErrorSpan.textContent = labels.errPassMismatch;
+          } else {
+            confirmGroup.classList.remove("has-error");
+            confirmErrorSpan.textContent = "";
+          }
+        } else {
+          confirmGroup.classList.remove("has-error");
+          confirmErrorSpan.textContent = "";
+        }
+      }
+
+      // Enable/Disable submit button
+      submitBtn.disabled = !isFormValid;
+    };
+
+    // Bind listeners for real-time validation and touched states
+    const addInputListeners = (inputEl, fieldKey) => {
+      inputEl.addEventListener("input", () => {
+        validateForm();
+      });
+      inputEl.addEventListener("blur", () => {
+        touchedFields[fieldKey] = true;
+        validateForm();
+      });
+    };
+
+    addInputListeners(emailInput, "email");
+    addInputListeners(passwordInput, "password");
+    
+    if (mode === "signup") {
+      addInputListeners(nameInput, "name");
+      addInputListeners(phoneInput, "phone");
+      addInputListeners(confirmInput, "confirm");
+    }
+
+    // Initial validation check to disable submit btn on render
+    validateForm();
 
     // Hook up modal close
     modal.querySelector(".modal-close-btn").addEventListener("click", () => {
@@ -169,26 +460,65 @@ export function initAuthModal() {
     });
 
     // Form Submission
-    modal.querySelector("#auth-form").addEventListener("submit", (e) => {
+    form.addEventListener("submit", (e) => {
       e.preventDefault();
-      const email = modal.querySelector("#auth-email").value;
-      const pass = modal.querySelector("#auth-password").value;
       
-      if (mode === "login") {
-        const success = state.login(email, pass);
-        if (success) modal.classList.remove("active");
-      } else {
-        const name = modal.querySelector("#auth-name").value;
-        const phone = modal.querySelector("#auth-phone").value;
-        const success = state.signup(name, email, phone, pass);
-        if (success) modal.classList.remove("active");
-      }
-    });
+      // Double submission protection & Loading State
+      submitBtn.disabled = true;
+      const originalText = submitBtn.innerHTML;
+      submitBtn.innerHTML = `<span class="btn-loading-spinner"></span> ${isAr ? "يرجى الانتظار..." : "Please wait..."}`;
 
-    // Google Login click
-    modal.querySelector("#google-login-btn").addEventListener("click", () => {
-      const success = state.loginWithGoogle();
-      if (success) modal.classList.remove("active");
+      const email = emailInput.value;
+      const pass = passwordInput.value;
+
+      // Simulate a server delay (e.g. 800ms) for a premium responsive loading UX
+      setTimeout(() => {
+        if (mode === "login") {
+          const result = state.login(email, pass);
+          if (result && result.success) {
+            modal.classList.remove("active");
+          } else {
+            // Restore button
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalText;
+            
+            // Highlight error field returned from backend
+            if (result && result.errorField) {
+              touchedFields[result.errorField] = true;
+              
+              const fieldGroup = modal.querySelector(`#group-auth-${result.errorField}`);
+              const errorSpan = modal.querySelector(`#auth-${result.errorField}-error`);
+              if (fieldGroup && errorSpan) {
+                fieldGroup.classList.add("has-error");
+                errorSpan.textContent = isAr ? result.messageAr : result.messageEn;
+              }
+            }
+          }
+        } else {
+          const name = nameInput.value;
+          const phone = phoneInput.value;
+          const result = state.signup(name, email, phone, pass);
+          if (result && result.success) {
+            modal.classList.remove("active");
+          } else {
+            // Restore button
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalText;
+            
+            // Highlight error field returned from backend
+            if (result && result.errorField) {
+              touchedFields[result.errorField] = true;
+              
+              const fieldGroup = modal.querySelector(`#group-auth-${result.errorField}`);
+              const errorSpan = modal.querySelector(`#auth-${result.errorField}-error`);
+              if (fieldGroup && errorSpan) {
+                fieldGroup.classList.add("has-error");
+                errorSpan.textContent = isAr ? result.messageAr : result.messageEn;
+              }
+            }
+          }
+        }
+      }, 800);
     });
 
     // Switch mode
