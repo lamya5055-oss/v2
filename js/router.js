@@ -114,7 +114,7 @@ class Router {
   // --- VIEW RENDERING METHODS ---
 
   renderHome() {
-    const bannerImg = "https://images.unsplash.com/photo-1605371924599-2d0365da1ae0?auto=format&fit=crop&w=1200&q=80";
+    const bannerImg = "https://share.google/BEVvc5k2gGYqszEmH";
     
     // Render Shell
     this.appView.innerHTML = `

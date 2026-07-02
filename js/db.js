@@ -9,7 +9,7 @@ export const CITIES = [
       ar: "عاصمة المملكة العربية السعودية النابضة بالحياة، حيث يلتقي التراث العريق بالشرق الحداثي المتسارع.",
       en: "The vibrant capital of Saudi Arabia, where deep-rooted heritage meets fast-paced modern expansion."
     },
-    image: "https://images.unsplash.com/photo-1605371924599-2d0365da1ae0?auto=format&fit=crop&w=1200&q=80",
+    image: "https://share.google/BEVvc5k2gGYqszEmH",
     coordinates: { lat: 24.7136, lng: 46.6753 }
   },
   {
@@ -166,7 +166,7 @@ export const PLACES = [
       en: "A fine dining restaurant located inside the glass sphere atop Al Faisaliah Tower, offering premium cuisine with 360 views."
     },
     category: "food",
-    image: "https://images.unsplash.com/photo-1605371924599-2d0365da1ae0?auto=format&fit=crop&w=800&q=80",
+    image: "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=800&q=80",
     rating: 4.7,
     coordinates: { lat: 24.6901, lng: 46.6839 },
     address: { ar: "أعلى برج الفيصلية، طريق الملك فهد، الرياض", en: "Top of Al Faisaliah Tower, King Fahd Rd, Riyadh" },

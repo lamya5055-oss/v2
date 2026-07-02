@@ -165,7 +165,7 @@ export function initAuthModal() {
             </div>
             <div class="form-group" id="group-auth-phone">
               <label>${labels.phone}</label>
-              <input type="tel" id="auth-phone" required placeholder="+9665xxxxxxxx">
+              <input type="tel" id="auth-phone" required placeholder="05xxxxxxxx">
               <span class="field-error-msg" id="auth-phone-error"></span>
             </div>
           ` : ""}
@@ -297,12 +297,12 @@ export function initAuthModal() {
         const phoneVal = phoneInput.value.trim();
         const group = modal.querySelector("#group-auth-phone");
         const errorSpan = modal.querySelector("#auth-phone-error");
-        const isValidPhone = /^\+9665\d{8}$/.test(phoneVal);
+        const isValidPhone = /^05\d{8}$/.test(phoneVal);
         if (!isValidPhone) {
           isFormValid = false;
           if (touchedFields.phone) {
             group.classList.add("has-error");
-            errorSpan.textContent = labels.errPhoneFormat;
+            errorSpan.textContent = isAr ? "رقم الجوال يجب أن يبدأ بـ 05 ويتكون من 10 أرقام" : "Mobile number must start with 05 and be 10 digits";
           } else {
             group.classList.remove("has-error");
             errorSpan.textContent = "";
