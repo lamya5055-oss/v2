@@ -1,7 +1,7 @@
 // js/components.js
 
 import { state } from './state.js';
-import { CITIES } from './db.js';
+import { CITIES, CATEGORIES } from './db.js';
 
 // Helper to render rating stars
 export function renderRatingStars(rating) {
@@ -9,20 +9,20 @@ export function renderRatingStars(rating) {
   const halfStar = rating % 1 >= 0.5 ? 1 : 0;
   const emptyStars = 5 - fullStars - halfStar;
   
-  let html = `<div class="stars-rating" title="${rating}">`;
+  let html = `<div class="stars-rating" title="${rating}" style="display: inline-flex; align-items: center; gap: 2px;">`;
   for (let i = 0; i < fullStars; i++) {
-    html += `<span style="color: var(--secondary);">&#9733;</span>`;
+    html += `<span style="color: var(--secondary); font-size: 1.05rem;">&#9733;</span>`;
   }
   if (halfStar) {
-    html += `<span style="color: var(--secondary); position: relative; display: inline-block;">
+    html += `<span style="color: var(--secondary); position: relative; display: inline-block; font-size: 1.05rem;">
       <span style="position: absolute; overflow: hidden; width: 50%; color: var(--secondary);">&#9733;</span>
       <span style="color: var(--text-muted);">&#9733;</span>
     </span>`;
   }
   for (let i = 0; i < emptyStars; i++) {
-    html += `<span style="color: var(--text-muted);">&#9733;</span>`;
+    html += `<span style="color: var(--text-muted); font-size: 1.05rem;">&#9733;</span>`;
   }
-  html += ` <span style="font-weight: 700; font-size: 0.85rem; color: var(--secondary);">${rating}</span></div>`;
+  html += ` <span style="font-weight: 800; font-size: 0.85rem; color: var(--text); margin-right: 4px;">${rating}</span></div>`;
   return html;
 }
 
@@ -31,35 +31,37 @@ export function PlaceCard(place) {
   const isFav = state.isFavorite(place.id);
   const name = state.lang === "ar" ? place.name.ar : place.name.en;
   const desc = state.lang === "ar" ? place.description.ar : place.description.en;
-  const address = state.lang === "ar" ? place.address.ar : place.address.en;
+  
+  const catObj = CATEGORIES.find(c => c.id === place.category);
+  const catLabel = catObj ? (state.lang === 'ar' ? catObj.name.ar : catObj.name.en) : (state.lang === 'ar' ? 'معلم' : 'Attraction');
   
   // Price tier indicators ($)
   let priceIndicator = "";
   for (let i = 0; i < 4; i++) {
-    priceIndicator += `<span style="color: ${i < place.priceRange ? 'var(--secondary)' : 'var(--text-muted)'};">&#65284;</span>`;
+    priceIndicator += `<span style="color: ${i < place.priceRange ? 'var(--secondary)' : 'var(--text-muted)'}; font-weight: 800;">&#65284;</span>`;
   }
 
   return `
     <div class="place-card" data-id="${place.id}">
       <div class="place-card-img-container">
         <img src="${place.image}" alt="${name}" loading="lazy">
-        <span class="category-tag">${state.t("heritage")}</span>
+        <span class="category-tag">${catLabel}</span>
         <button class="fav-btn-bubble ${isFav ? 'is-fav' : ''}" data-id="${place.id}" aria-label="Favorite">
           &#9829;
         </button>
       </div>
       <div class="place-card-body">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-          <span style="font-size: 0.8rem; font-weight: 700; color: var(--text-muted); display: flex; align-items: center; gap: 4px;">
-            <i data-lucide="map-pin" style="width: 14px; height: 14px;"></i> ${state.t("logo")}
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+          <span style="font-size: 0.82rem; font-weight: 700; color: var(--text-muted); display: flex; align-items: center; gap: 4px;">
+            <i data-lucide="map-pin" style="width: 14px; height: 14px;"></i> ${state.lang === 'ar' ? 'السعودية' : 'KSA'}
           </span>
           ${renderRatingStars(place.rating)}
         </div>
         <h3 class="place-card-title">${name}</h3>
-        <p class="place-card-desc">${desc.substring(0, 95)}...</p>
+        <p class="place-card-desc">${desc.substring(0, 85)}...</p>
         <div class="place-card-meta">
-          <span style="font-weight: 600;">${priceIndicator}</span>
-          <a href="#place?id=${place.id}" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.85rem;">
+          <span style="font-weight: 700; font-size: 0.95rem;">${priceIndicator}</span>
+          <a href="#place?id=${place.id}" class="btn btn-secondary" style="padding: 8px 18px; font-size: 0.82rem; border-radius: var(--radius-full);">
             ${state.lang === "ar" ? "تفاصيل" : "Details"}
           </a>
         </div>
@@ -85,19 +87,19 @@ export function EventCard(event) {
         <span class="category-tag" style="background: var(--secondary); color: white;">${state.lang === "ar" ? "فعالية" : "Event"}</span>
       </div>
       <div class="place-card-body">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-          <span style="font-size: 0.8rem; font-weight: 700; color: var(--secondary); display: flex; align-items: center; gap: 4px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+          <span style="font-size: 0.82rem; font-weight: 700; color: var(--secondary); display: flex; align-items: center; gap: 4px;">
             <i data-lucide="calendar" style="width: 14px; height: 14px;"></i> ${start} - ${end}
           </span>
           ${renderRatingStars(event.rating)}
         </div>
         <h3 class="place-card-title">${name}</h3>
-        <p class="place-card-desc">${desc.substring(0, 95)}...</p>
+        <p class="place-card-desc">${desc.substring(0, 85)}...</p>
         <div class="place-card-meta">
-          <span style="font-weight: 700; color: var(--primary); font-size: 0.85rem;">
-            <i data-lucide="tag" style="width: 14px; height: 14px; display: inline; vertical-align: middle;"></i> ${priceText}
+          <span style="font-weight: 700; color: var(--primary); font-size: 0.85rem; display: inline-flex; align-items: center; gap: 4px;">
+            <i data-lucide="tag" style="width: 14px; height: 14px;"></i> ${priceText}
           </span>
-          <a href="#place?id=${event.id}&type=event" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.85rem;">
+          <a href="#place?id=${event.id}&type=event" class="btn btn-secondary" style="padding: 8px 18px; font-size: 0.82rem; border-radius: var(--radius-full);">
             ${state.lang === "ar" ? "تفاصيل" : "Details"}
           </a>
         </div>

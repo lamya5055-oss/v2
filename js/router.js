@@ -116,84 +116,371 @@ class Router {
     
     // Render Shell
     this.appView.innerHTML = `
-      <section class="hero">
-        <img class="hero-bg" src="${bannerImg}" alt="Saudi Skyline">
-        <div class="hero-overlay"></div>
-        <div class="hero-content">
-          <div class="vibrant-badge">
-            <span style="font-weight: 800;">&#10024; ${state.t("vibrantTag")}</span>
+      <!-- Hero Section -->
+      <div class="container">
+        <section class="hero">
+          <img class="hero-bg" src="${bannerImg}" alt="Saudi Skyline">
+          <div class="hero-overlay"></div>
+          <div class="hero-content">
+            <div class="vibrant-badge">
+              <span style="font-weight: 800;">&#10024; ${state.t("vibrantTag")}</span>
+            </div>
+            <h1>${state.t("heroTitle")}</h1>
+            <p>${state.t("heroSubtitle")}</p>
+            <div style="display: flex; gap: 16px; justify-content: center; flex-wrap: wrap;">
+              <a href="#planner" class="btn btn-accent" style="padding: 14px 32px; font-size: 1rem;">${state.t("startPlanning")}</a>
+              <a href="#city?id=riyadh" class="btn btn-secondary" style="background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); color: white; padding: 14px 32px; font-size: 1rem; backdrop-filter: blur(8px);">
+                ${state.t("exploreCities")}
+              </a>
+            </div>
           </div>
-          <h1>${state.t("heroTitle")}</h1>
-          <p>${state.t("heroSubtitle")}</p>
-          <div class="hero-search">
-            <input type="text" id="home-search-input" placeholder="${state.t("searchHeroPlaceholder")}">
-            <button class="btn btn-primary" id="home-search-btn">
-              <i data-lucide="search" style="width: 20px; height: 20px;"></i>
-            </button>
+        </section>
+      </div>
+
+      <!-- Destinations Grid Section -->
+      <section class="section-padded-white">
+        <div class="container">
+          <div class="section-title-bar">
+            <div>
+              <span style="color: var(--secondary); font-weight: 800; font-size: 0.9rem; text-transform: uppercase;">
+                ${state.lang === 'ar' ? 'الوجهات المفضلة' : 'Top Destinations'}
+              </span>
+              <h2 class="section-title" style="margin-top: 10px;">${state.t("exploreCities")}</h2>
+            </div>
           </div>
-          <div style="margin-top: 24px; display: flex; gap: 16px; justify-content: center;">
-            <a href="#planner" class="btn btn-accent">${state.t("startPlanning")}</a>
-            <a href="#city?id=riyadh" class="btn btn-secondary" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.3); color: white;">
-              ${state.t("exploreCities")}
-            </a>
+          <div class="destinations-grid">
+            ${CITIES.map(city => {
+              const isCityFav = state.isFavorite(city.id);
+              const cityRating = city.id === 'alula' ? '4.9' : city.id === 'dammam' ? '4.6' : city.id === 'abha' ? '4.7' : '4.8';
+              const cityBudget = city.id === 'alula' ? '$$$$' : (city.id === 'dammam' || city.id === 'abha') ? '$$' : '$$$';
+              const cityName = state.lang === 'ar' ? city.name.ar : city.name.en;
+              const cityRegion = state.lang === 'ar' ? city.region.ar : city.region.en;
+              const cityDesc = state.lang === 'ar' ? city.description.ar : city.description.en;
+              return `
+                <div class="city-card destination-card" onclick="if(event.target.closest('.fav-btn-bubble')) return; window.location.hash='#city?id=${city.id}'">
+                  <img src="${city.image}" alt="${cityName}">
+                  <div class="destination-card-overlay">
+                    <button class="fav-btn-bubble ${isCityFav ? 'is-fav' : ''}" data-id="${city.id}" aria-label="Favorite" style="position: absolute; top: 20px; right: 20px; z-index: 10;">
+                      &#9829;
+                    </button>
+                    <span class="city-card-region">${cityRegion}</span>
+                    <h3 class="city-card-title">${cityName}</h3>
+                    <p class="city-card-desc">${cityDesc}</p>
+                    <div class="destination-meta">
+                      <span class="destination-rating">&#9733; ${cityRating}</span>
+                      <span style="font-weight: 800; color: rgba(255,255,255,0.9);">${cityBudget}</span>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
           </div>
         </div>
       </section>
 
-      <section class="container" style="margin-bottom: 48px;">
-        <div class="section-title-bar">
-          <h2 class="section-title">${state.t("exploreCities")}</h2>
-        </div>
-        <div class="destinations-grid">
-          ${CITIES.map(city => `
-            <div class="city-card" onclick="window.location.hash='#city?id=${city.id}'">
-              <img src="${city.image}" alt="${state.lang === 'ar' ? city.name.ar : city.name.en}">
-              <div class="city-card-overlay">
-                <span class="city-card-region">${state.lang === 'ar' ? city.region.ar : city.region.en}</span>
-                <h3 class="city-card-title">${state.lang === 'ar' ? city.name.ar : city.name.en}</h3>
-                <p class="city-card-desc">${state.lang === 'ar' ? city.description.ar : city.description.en}</p>
+      <!-- Why Choose Us Section -->
+      <section class="section-padded-gray">
+        <div class="container">
+          <div class="why-choose-grid">
+            <div class="why-choose-stats">
+              <div class="stat-box">
+                <div class="stat-number">50+</div>
+                <div class="stat-label">${state.lang === 'ar' ? 'الوجهات المميزة' : 'Unique Destinations'}</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-number">10K+</div>
+                <div class="stat-label">${state.lang === 'ar' ? 'رحلة مخططة بـ AI' : 'AI-Planned Trips'}</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-number">4.9/5</div>
+                <div class="stat-label">${state.lang === 'ar' ? 'تقييم زوارنا' : 'Visitor Ratings'}</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-number">24/7</div>
+                <div class="stat-label">${state.lang === 'ar' ? 'إرشاد سياحي ذكي' : 'Smart Digital Guide'}</div>
               </div>
             </div>
-          `).join('')}
+            <div class="why-choose-features">
+              <div class="section-title-bar" style="margin-bottom: 20px; display: block;">
+                <span style="color: var(--secondary); font-weight: 800; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px;">
+                  ${state.lang === 'ar' ? 'مزايا المنصة' : 'Platform Benefits'}
+                </span>
+                <h2 class="section-title" style="margin-top: 10px; font-size: 2.2rem; font-weight: 800;">
+                  ${state.lang === 'ar' ? 'رحلات استثنائية مصممة خصيصاً لك' : 'Crafting Extraordinary Journeys'}
+                </h2>
+              </div>
+              
+              <div class="feature-card">
+                <div class="feature-icon-container">
+                  <i data-lucide="sparkles"></i>
+                </div>
+                <div class="feature-text">
+                  <h3>${state.lang === 'ar' ? 'تخطيط رحلات ذكي وفوري' : 'Instant AI Itineraries'}</h3>
+                  <p>${state.lang === 'ar' ? 'قم بتوليد جداول مخصصة تعتمد على اهتماماتك وميزانيتك خلال ثوانٍ معدودة.' : 'Generate highly personalized itineraries aligned with your interests and budget in seconds.'}</p>
+                </div>
+              </div>
+              
+              <div class="feature-card">
+                <div class="feature-icon-container">
+                  <i data-lucide="map"></i>
+                </div>
+                <div class="feature-text">
+                  <h3>${state.lang === 'ar' ? 'تغطية شاملة لكل معالم المملكة' : 'Comprehensive Saudi Coverage'}</h3>
+                  <p>${state.lang === 'ar' ? 'من الشواطئ الساحرة وجبال أبها الباردة إلى عبق التاريخ في العلا والبلد.' : 'From pristine Red Sea beaches and misty mountain peaks to historic heritage sites in AlUla.'}</p>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
-      <section class="container" style="margin-bottom: 48px;">
-        <div class="section-title-bar">
-          <h2 class="section-title">${state.t("popularAttractions")}</h2>
-          <a href="#city?id=riyadh" style="color: var(--primary); text-decoration: none; font-weight: 700;">${state.t("viewAll")} &rarr;</a>
-        </div>
-        <div class="places-grid">
-          ${state.getPlaces().slice(0, 3).map(p => PlaceCard(p)).join('')}
+      <!-- Popular Attractions Section -->
+      <section class="section-padded-white">
+        <div class="container">
+          <div class="section-title-bar">
+            <div>
+              <span style="color: var(--secondary); font-weight: 800; font-size: 0.9rem; text-transform: uppercase;">
+                ${state.lang === 'ar' ? 'استكشف المعالم الشهيرة' : 'Explore Popular Spots'}
+              </span>
+              <h2 class="section-title" style="margin-top: 10px;">${state.t("popularAttractions")}</h2>
+            </div>
+            <a href="#city?id=riyadh" style="color: var(--primary); text-decoration: none; font-weight: 700; font-size: 0.92rem;">${state.t("viewAll")} &rarr;</a>
+          </div>
+          <div class="places-grid">
+            ${state.getPlaces().slice(0, 3).map(p => PlaceCard(p)).join('')}
+          </div>
         </div>
       </section>
 
-      <section class="container" style="margin-bottom: 48px;">
-        <div class="section-title-bar">
-          <h2 class="section-title">${state.t("upcomingEvents")}</h2>
+      <!-- Packages Section -->
+      <section class="section-padded-gray">
+        <div class="container">
+          <div class="section-title-bar">
+            <div>
+              <span style="color: var(--secondary); font-weight: 800; font-size: 0.9rem; text-transform: uppercase;">
+                ${state.lang === 'ar' ? 'باقات سياحية حصرية' : 'Exclusive Curated Packages'}
+              </span>
+              <h2 class="section-title" style="margin-top: 10px;">${state.lang === 'ar' ? 'عروض وباقات السفر الفاخرة' : 'Luxury Travel Packages'}</h2>
+            </div>
+          </div>
+          
+          <div class="packages-grid">
+            <div class="package-card package-card-large" onclick="window.location.hash='#city?id=riyadh'">
+              <img src="https://images.unsplash.com/photo-1639031024345-42db5f40c74c?auto=format&fit=crop&w=1200&q=80" alt="Riyadh Package">
+              <div class="package-card-overlay">
+                <span class="package-tag">${state.lang === 'ar' ? 'باقة التراث والترفيه' : 'Heritage & Entertainment'}</span>
+                <h3 style="font-size: 1.8rem; font-weight: 800; margin-bottom: 8px;">${state.lang === 'ar' ? 'باقة سحر الرياض التاريخية والحديثة' : 'Magic of Riyadh & Diriyah Escape'}</h3>
+                <p style="font-size: 0.92rem; color: rgba(255,255,255,0.85);">${state.lang === 'ar' ? 'استكشف بوليفارد الرياض وحصن المصمك التاريخي ودرعية الملوك.' : 'Discover the Riyadh Boulevard, the Masmak fortress, and the royal ruins of Diriyah.'}</p>
+                <div class="package-meta">
+                  <span><i data-lucide="clock" style="width: 14px; height: 14px; display: inline; vertical-align: middle;"></i> 4 ${state.lang === 'ar' ? 'أيام' : 'Days'}</span>
+                  <span style="color: var(--secondary); font-weight: 800;">${state.lang === 'ar' ? 'تبدأ من 1,200 ريال' : 'Starts from 1,200 SAR'}</span>
+                </div>
+              </div>
+            </div>
+            
+            <div class="package-card package-card-medium" onclick="window.location.hash='#city?id=jeddah'">
+              <img src="https://images.unsplash.com/photo-1545569341-9eb8b30979d9?auto=format&fit=crop&w=1200&q=80" alt="Jeddah Package">
+              <div class="package-card-overlay">
+                <span class="package-tag">${state.lang === 'ar' ? 'باقة البحر الأحمر' : 'Red Sea Escape'}</span>
+                <h3 style="font-size: 1.5rem; font-weight: 800; margin-bottom: 8px;">${state.lang === 'ar' ? 'بوابة البحر الحجازية' : 'Hijazi Red Sea Gateway'}</h3>
+                <p style="font-size: 0.88rem; color: rgba(255,255,255,0.85);">${state.lang === 'ar' ? 'مزيج رائع من أزقة البلد التراثية وأفخم يخوت جدة البحرية.' : 'Enjoy the historic coral architecture of Al-Balad and the luxury yachts.'}</p>
+                <div class="package-meta">
+                  <span><i data-lucide="clock" style="width: 14px; height: 14px; display: inline; vertical-align: middle;"></i> 3 ${state.lang === 'ar' ? 'أيام' : 'Days'}</span>
+                  <span style="color: var(--secondary); font-weight: 800;">${state.lang === 'ar' ? 'تبدأ من 950 ريال' : 'Starts from 950 SAR'}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="package-card package-card-small" onclick="window.location.hash='#city?id=abha'">
+              <img src="https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1200&q=80" alt="Abha Package">
+              <div class="package-card-overlay">
+                <span class="package-tag">${state.lang === 'ar' ? 'باقة الطبيعة والاسترخاء' : 'Nature & Adventure'}</span>
+                <h3 style="font-size: 1.4rem; font-weight: 800; margin-bottom: 8px;">${state.lang === 'ar' ? 'سحر الجبل الأخضر بأبها' : 'Misty Peaks of Asir'}</h3>
+                <div class="package-meta">
+                  <span><i data-lucide="clock" style="width: 14px; height: 14px; display: inline; vertical-align: middle;"></i> 5 ${state.lang === 'ar' ? 'أيام' : 'Days'}</span>
+                  <span style="color: var(--secondary); font-weight: 800;">${state.lang === 'ar' ? 'تبدأ من 1,500 ريال' : 'Starts from 1,500 SAR'}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="package-card package-card-wide" onclick="window.location.hash='#city?id=alula'">
+              <img src="https://images.unsplash.com/photo-1629815049061-e0c2534a66e4?auto=format&fit=crop&w=1200&q=80" alt="AlUla Package">
+              <div class="package-card-overlay">
+                <span class="package-tag">${state.lang === 'ar' ? 'باقة الاستكشاف الفاخرة' : 'Ultimate Archaeology'}</span>
+                <h3 style="font-size: 1.8rem; font-weight: 800; margin-bottom: 8px;">${state.lang === 'ar' ? 'رحلة عبر الزمن في صحراء العلا' : 'AlUla Oasis & Nabataean Hegra Journey'}</h3>
+                <p style="font-size: 0.92rem; color: rgba(255,255,255,0.85);">${state.lang === 'ar' ? 'شاهد مقابر الحجر الأثرية الرائعة وقم بزيارة مطل جبل الفيل الساحر.' : 'Witness the breathtaking tombs of Hegra and relax in the luxury desert camps.'}</p>
+                <div class="package-meta">
+                  <span><i data-lucide="clock" style="width: 14px; height: 14px; display: inline; vertical-align: middle;"></i> 3 ${state.lang === 'ar' ? 'أيام' : 'Days'}</span>
+                  <span style="color: var(--secondary); font-weight: 800;">${state.lang === 'ar' ? 'تبدأ من 2,400 ريال' : 'Starts from 2,400 SAR'}</span>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
-        <div class="places-grid">
-          ${EVENTS.slice(0, 3).map(e => EventCard(e)).join('')}
+      </section>
+
+      <!-- AI Planner Promo Section -->
+      <section class="section-padded-white">
+        <div class="container">
+          <div class="ai-planner-promo">
+            <div class="ai-planner-promo-content">
+              <span style="background: rgba(16,185,129,0.2); color: var(--secondary); padding: 6px 14px; border-radius: 99px; font-size: 0.82rem; font-weight: 800; text-transform: uppercase;">
+                ${state.lang === 'ar' ? 'مستشار السفر بالذكاء الاصطناعي' : 'AI Travel Co-Pilot'}
+              </span>
+              <h2 style="margin-top: 15px;">${state.lang === 'ar' ? 'دع الذكاء الاصطناعي يخطط رحلتك القادمة' : 'Let AI Plan Your Next Saudi Getaway'}</h2>
+              <p style="margin-bottom: 24px;">${state.lang === 'ar' ? 'أجب عن بضعة أسئلة بسيطة، ودع خوارزمياتنا الذكية تنظم رحلتك اليومية، وتقترح أفضل الفعاليات والمطاعم والمعالم لتوفير تجربة لا تنسى.' : 'Answer a few simple questions and let our smart algorithms build your day-by-day routing, matching the top-rated attractions, activities, and dining places.'}</p>
+              
+              <div class="ai-planner-highlights">
+                <div class="ai-highlight-item">
+                  <div class="ai-highlight-icon"><i data-lucide="check"></i></div>
+                  <span>${state.lang === 'ar' ? 'تخصيص كامل حسب الاهتمامات' : '100% Customized'}</span>
+                </div>
+                <div class="ai-highlight-item">
+                  <div class="ai-highlight-icon"><i data-lucide="check"></i></div>
+                  <span>${state.lang === 'ar' ? 'حساب المسافات والأوقات' : 'Smart Distance Routing'}</span>
+                </div>
+                <div class="ai-highlight-item">
+                  <div class="ai-highlight-icon"><i data-lucide="check"></i></div>
+                  <span>${state.lang === 'ar' ? 'حفظ ومشاركة سهلة' : 'Easy Saving & Sharing'}</span>
+                </div>
+                <div class="ai-highlight-item">
+                  <div class="ai-highlight-icon"><i data-lucide="check"></i></div>
+                  <span>${state.lang === 'ar' ? 'تعديل مرن بالأنشطة' : 'Flexible Drag & Drop'}</span>
+                </div>
+              </div>
+              
+              <a href="#planner" class="btn btn-accent" style="padding: 14px 32px; font-size: 1rem;">
+                ${state.lang === 'ar' ? 'ابدأ التخطيط المجاني الآن' : 'Start Planning Free'}
+              </a>
+            </div>
+            <div class="ai-planner-illustration">
+              <div class="ai-planner-illustration-box">
+                <svg width="120" height="120" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="white" stroke-width="1.5" stroke-linejoin="round" />
+                  <path d="M2 17L12 22L22 17" stroke="var(--secondary)" stroke-width="1.5" stroke-linejoin="round" />
+                  <path d="M2 12L12 17L22 12" stroke="white" stroke-width="1.5" stroke-linejoin="round" />
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- How It Works Section -->
+      <section class="section-padded-gray">
+        <div class="container">
+          <div class="section-title-bar" style="justify-content: center; text-align: center; margin-bottom: 60px;">
+            <div>
+              <span style="color: var(--secondary); font-weight: 800; font-size: 0.9rem; text-transform: uppercase;">
+                ${state.lang === 'ar' ? 'سهولة الاستخدام' : 'Simple Steps'}
+              </span>
+              <h2 class="section-title" style="margin-top: 10px;">${state.lang === 'ar' ? 'كيف تعمل منصة جدول؟' : 'How It Works'}</h2>
+            </div>
+          </div>
+          
+          <div class="how-it-works-grid">
+            <div class="step-node">
+              <div class="step-icon-container">
+                <i data-lucide="map-pin"></i>
+              </div>
+              <h3>${state.lang === 'ar' ? '1. اختر وجهتك' : '1. Choose Destination'}</h3>
+              <p>${state.lang === 'ar' ? 'تصفح المدن والوجهات الرائعة بالمملكة لمعرفة معالمها السياحية الفريدة.' : 'Browse high-end destinations across the Kingdom and read about iconic spots.'}</p>
+            </div>
+            
+            <div class="step-node">
+              <div class="step-icon-container">
+                <i data-lucide="sparkles"></i>
+              </div>
+              <h3>${state.lang === 'ar' ? '2. خصص رحلتك بـ AI' : '2. Customize With AI'}</h3>
+              <p>${state.lang === 'ar' ? 'أجب عن أسئلتنا وسيقوم الذكاء الاصطناعي بتنظيم أوقاتك وأنشطتك اليومية.' : 'Answer a few preferences and watch our AI organize slots, durations, and distances.'}</p>
+            </div>
+            
+            <div class="step-node">
+              <div class="step-icon-container">
+                <i data-lucide="compass"></i>
+              </div>
+              <h3>${state.lang === 'ar' ? '3. انطلق واستمتع' : '3. Enjoy Your Journey'}</h3>
+              <p>${state.lang === 'ar' ? 'احفظ خطة رحلتك في حسابك، وشاركها مع أصدقائك، وابدأ مغامرتك السياحية.' : 'Save the plan, share via SMS/link, and navigate easily with GPS maps.'}</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Upcoming Events Section -->
+      <section class="section-padded-white">
+        <div class="container">
+          <div class="section-title-bar">
+            <div>
+              <span style="color: var(--secondary); font-weight: 800; font-size: 0.9rem; text-transform: uppercase;">
+                ${state.lang === 'ar' ? 'عش المغامرة والترفيه' : 'Join Current Events'}
+              </span>
+              <h2 class="section-title" style="margin-top: 10px;">${state.t("upcomingEvents")}</h2>
+            </div>
+          </div>
+          <div class="places-grid">
+            ${EVENTS.slice(0, 3).map(e => EventCard(e)).join('')}
+          </div>
+        </div>
+      </section>
+
+      <!-- Testimonials Section -->
+      <section class="section-padded-gray" style="margin-bottom: -100px;">
+        <div class="container">
+          <div class="section-title-bar" style="justify-content: center; text-align: center; margin-bottom: 60px;">
+            <div>
+              <span style="color: var(--secondary); font-weight: 800; font-size: 0.9rem; text-transform: uppercase;">
+                ${state.lang === 'ar' ? 'آراء شركاء الرحلة' : 'Testimonials'}
+              </span>
+              <h2 class="section-title" style="margin-top: 10px;">${state.lang === 'ar' ? 'ماذا يقول مسافرونا؟' : 'What Our Travelers Say'}</h2>
+            </div>
+          </div>
+          
+          <div class="testimonials-grid">
+            <div class="testimonial-card">
+              <p class="testimonial-quote">
+                ${state.lang === 'ar' ? 'منصة جدول سهلت علي تخطيط عطلة نهاية الأسبوع في العلا بالكامل! خوارزمية الذكاء الاصطناعي اقترحت علي جلسات جبل الفيل بالمساء وكان التوقيت دقيقاً جداً.' : 'Jadwal made planning my weekend in AlUla incredibly seamless! The AI suggested visiting Elephant Rock during sunset and it was absolute perfection.'}
+              </p>
+              <div class="testimonial-author">
+                <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80" alt="Sara" class="testimonial-avatar">
+                <div class="testimonial-info">
+                  <h4>${state.lang === 'ar' ? 'سارة الفهد' : 'Sara Al-Fahad'}</h4>
+                  <span>${state.lang === 'ar' ? 'مسافرة محلية، الرياض' : 'Local Traveler, Riyadh'}</span>
+                </div>
+              </div>
+            </div>
+            
+            <div class="testimonial-card">
+              <p class="testimonial-quote">
+                ${state.lang === 'ar' ? 'كشخص يزور المملكة للمرة الأولى، كان مخطط الرحلات بالذكاء الاصطناعي بمثابة مرشد شخصي لي. اقترح علي مطاعم نجدية ومواقع تراثية مدهشة!' : 'As a first-time visitor to Saudi Arabia, the AI Planner was like a personal local guide. It recommended amazing traditional dining and heritage sites!'}
+              </p>
+              <div class="testimonial-author">
+                <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80" alt="John" class="testimonial-avatar">
+                <div class="testimonial-info">
+                  <h4>${state.lang === 'ar' ? 'جون ديفيد' : 'John David'}</h4>
+                  <span>${state.lang === 'ar' ? 'سائح دولي، لندن' : 'International Tourist, London'}</span>
+                </div>
+              </div>
+            </div>
+            
+            <div class="testimonial-card">
+              <p class="testimonial-quote">
+                ${state.lang === 'ar' ? 'إعادة ترتيب الأنشطة بالسحب والإفلات وتعديل الفترات اليومية أعطانا مرونة عالية جداً أثناء التجول في حواري البلد التاريخية في جدة.' : 'The drag-and-drop flexibility and real-time distance calculations saved us hours of routing while exploring the historic alleys of Al-Balad.'}
+              </p>
+              <div class="testimonial-author">
+                <img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80" alt="Fahad" class="testimonial-avatar">
+                <div class="testimonial-info">
+                  <h4>${state.lang === 'ar' ? 'فهد السديري' : 'Fahad Al-Sudairy'}</h4>
+                  <span>${state.lang === 'ar' ? 'مسافر، الخبر' : 'Frequent Traveler, Khobar'}</span>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
     `;
 
     lucide.createIcons();
     this.bindPlaceCardEvents();
-    
-    // Bind Search Action
-    const input = document.getElementById("home-search-input");
-    const searchBtn = document.getElementById("home-search-btn");
-    const performSearch = () => {
-      const q = input.value.trim();
-      if (q) {
-        state.logAILearn("search_landmark", { query: q });
-        window.location.hash = `#city?id=riyadh&search=${encodeURIComponent(q)}`;
-      }
-    };
-    
-    searchBtn.addEventListener("click", performSearch);
-    input.addEventListener("keypress", (e) => { if (e.key === "Enter") performSearch(); });
   }
 
   renderCity(cityId = "riyadh") {
@@ -857,7 +1144,7 @@ class Router {
           <img src="${place.image}" alt="${name}">
           <div class="itinerary-item-info">
             <h4 style="font-size:0.9rem; font-weight:700; color:var(--text);">${name}</h4>
-            <span style="font-size:0.75rem; color:var(--text-muted);">&#9733; ${localizeNumber(place.rating)} (${place.openingHours?.ar || '9 ص - 9 م'})</span>
+            <span style="font-size:0.75rem; color:var(--text-muted);">&#9733; ${localizeNumber(place.rating)} (${localizeNumber(state.lang === 'ar' ? (place.openingHours?.ar || '9 ص - 9 م') : (place.openingHours?.en || '9 AM - 9 PM'))})</span>
             
             <div class="itinerary-time-edit">
               <input type="time" class="time-input start-time" data-day="${dayIndex}" data-slot="${slot}" value="${startTime}">
@@ -1291,7 +1578,7 @@ class Router {
                       const endTime = day[`${slot}EndTime`] || (slot === 'morning' ? '12:00' : slot === 'afternoon' ? '17:00' : '23:00');
                       return `
                         <li style="font-size: 0.9rem; border-left: 3px solid var(--primary); padding-left: 10px; margin-left: 5px;">
-                          <strong>${startTime} - ${endTime}</strong>: ${name} (${place.category})
+                          <strong>${localizeNumber(startTime)} - ${localizeNumber(endTime)}</strong>: ${name} (${place.category})
                         </li>
                       `;
                     }).join('')}

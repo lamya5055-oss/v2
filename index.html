@@ -34,34 +34,44 @@
         </div>
       </a>
 
-      <!-- Navigation Links -->
-      <nav>
-        <ul class="nav-links">
-          <li id="nav-home"><a href="#home" id="lbl-nav-home">الرئيسية</a></li>
-          <li id="nav-explore"><a href="#city?id=riyadh" id="lbl-nav-explore">استكشف المدن</a></li>
-          <li id="nav-planner"><a href="#planner" id="lbl-nav-planner">مخطط الرحلات AI</a></li>
-          <li id="nav-profile" style="display: none;"><a href="#profile" id="lbl-nav-profile">الملف الشخصي</a></li>
-          <li id="nav-admin" style="display: none;"><a href="#admin" id="lbl-nav-admin">لوحة التحكم</a></li>
-        </ul>
-      </nav>
-
-      <!-- Language, Theme & Auth Actions -->
-      <div class="nav-actions">
-        <!-- Language Switcher -->
-        <button class="btn btn-secondary" id="lang-toggle-btn" style="padding: 6px 12px; font-size: 0.85rem;">
-          EN
+      <!-- Centered Rounded Search Bar -->
+      <div class="nav-search-container">
+        <input type="text" id="nav-search-input" placeholder="ابحث عن مدينة، معلم...">
+        <button id="nav-search-btn" aria-label="Search">
+          <i data-lucide="search" style="width: 16px; height: 16px;"></i>
         </button>
+      </div>
 
-        <!-- Theme Toggle -->
-        <button class="btn-icon" id="theme-toggle-btn" aria-label="Toggle Theme">
-          <i data-lucide="sun" id="theme-icon-indicator" style="width: 20px; height: 20px;"></i>
-        </button>
+      <!-- Navigation Links & Actions Wrapper -->
+      <div class="nav-menu-actions">
+        <nav>
+          <ul class="nav-links">
+            <li id="nav-home"><a href="#home" id="lbl-nav-home">الرئيسية</a></li>
+            <li id="nav-explore"><a href="#city?id=riyadh" id="lbl-nav-explore">استكشف المدن</a></li>
+            <li id="nav-planner"><a href="#planner" id="lbl-nav-planner">مخطط الرحلات AI</a></li>
+            <li id="nav-profile" style="display: none;"><a href="#profile" id="lbl-nav-profile">الملف الشخصي</a></li>
+            <li id="nav-admin" style="display: none;"><a href="#admin" id="lbl-nav-admin">لوحة التحكم</a></li>
+          </ul>
+        </nav>
 
-        <!-- Authentication -->
-        <button class="btn btn-primary" id="navbar-auth-btn">
-          <i data-lucide="user" style="width: 18px; height: 18px;"></i>
-          <span id="lbl-auth-btn">تسجيل الدخول</span>
-        </button>
+        <!-- Language, Theme & Auth Actions -->
+        <div class="nav-actions">
+          <!-- Language Switcher -->
+          <button class="btn btn-secondary" id="lang-toggle-btn" style="padding: 6px 12px; font-size: 0.85rem;">
+            EN
+          </button>
+
+          <!-- Theme Toggle -->
+          <button class="btn-icon" id="theme-toggle-btn" aria-label="Toggle Theme">
+            <i data-lucide="sun" id="theme-icon-indicator" style="width: 20px; height: 20px;"></i>
+          </button>
+
+          <!-- Authentication -->
+          <button class="btn btn-primary" id="navbar-auth-btn">
+            <i data-lucide="user" style="width: 18px; height: 18px;"></i>
+            <span id="lbl-auth-btn">تسجيل الدخول</span>
+          </button>
+        </div>
       </div>
     </div>
   </header>
@@ -75,13 +85,18 @@
   <div id="toast-container"></div>
 
   <!-- Footer -->
-  <footer>
+  <footer class="navy-footer">
     <div class="container footer-grid">
       <div class="footer-about">
         <h3 id="lbl-footer-logo">جدول</h3>
-        <p style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.6; margin-top: 10px;" id="lbl-footer-desc">
+        <p style="margin-top: 10px;" id="lbl-footer-desc">
           منصة سياحية وطنية متكاملة تدعم رؤية المملكة 2030 لتوفير تجربة سياحة رقمية فريدة ومخصصة بالكامل بالذكاء الاصطناعي.
         </p>
+        <div class="social-links">
+          <a href="#" class="social-icon" aria-label="Twitter"><i data-lucide="twitter" style="width: 18px; height: 18px;"></i></a>
+          <a href="#" class="social-icon" aria-label="Instagram"><i data-lucide="instagram" style="width: 18px; height: 18px;"></i></a>
+          <a href="#" class="social-icon" aria-label="YouTube"><i data-lucide="youtube" style="width: 18px; height: 18px;"></i></a>
+        </div>
       </div>
       
       <div class="footer-links">
@@ -101,6 +116,15 @@
           <li><a href="#city?id=alula">العلا (AlUla)</a></li>
           <li><a href="#city?id=abha">أبها (Abha)</a></li>
         </ul>
+      </div>
+
+      <div class="footer-links">
+        <h4 id="lbl-footer-newsletter">النشرة البريدية</h4>
+        <p id="lbl-footer-newsletter-desc" style="font-size: 0.85rem; color: rgba(255,255,255,0.6);">اشترك للحصول على آخر الفعاليات والوجهات.</p>
+        <form class="newsletter-form" id="newsletter-subscribe-form">
+          <input type="email" id="newsletter-email" placeholder="البريد الإلكتروني..." required>
+          <button type="submit" class="btn btn-accent" style="width: 100%; padding: 10px; font-size: 0.85rem;" id="lbl-footer-subscribe-btn">اشترك الآن</button>
+        </form>
       </div>
     </div>
     <div class="footer-bottom">

@@ -15,6 +15,11 @@ const TRANSLATIONS = {
     // Navbar
     logo: "جدول",
     logoSub: "منصة السياحة السعودية الذكية",
+    navSearchPlaceholder: "ابحث عن مدينة، معلم...",
+    newsletterTitle: "النشرة البريدية",
+    newsletterDesc: "اشترك للحصول على آخر الفعاليات والوجهات والخصومات الحصرية.",
+    newsletterBtn: "اشترك الآن",
+    newsletterSuccess: "شكراً لاشتراكك في نشرتنا البريدية!",
     navHome: "الرئيسية",
     navExplore: "استكشف المدن",
     navPlanner: "مخطط الرحلات AI",
@@ -206,6 +211,11 @@ const TRANSLATIONS = {
     // Navbar
     logo: "Jadwal",
     logoSub: "Saudi Smart Tourism Platform",
+    navSearchPlaceholder: "Search cities, landmarks, cafes...",
+    newsletterTitle: "Newsletter",
+    newsletterDesc: "Subscribe to receive the latest updates, peak events, and exclusive travel guides.",
+    newsletterBtn: "Subscribe",
+    newsletterSuccess: "Thank you for subscribing to our newsletter!",
     navHome: "Home",
     navExplore: "Explore Cities",
     navPlanner: "AI Itinerary",
