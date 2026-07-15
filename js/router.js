@@ -23,7 +23,15 @@ export function parseHash() {
   if (parts[1]) {
     parts[1].split('&').forEach(param => {
       const kv = param.split('=');
-      query[kv[0]] = decodeURIComponent(kv[1] || '');
+      const rawValue = kv[1] || '';
+      try {
+        query[kv[0]] = decodeURIComponent(rawValue);
+      } catch (err) {
+        // Malformed percent-encoding (e.g. a lone "%") makes decodeURIComponent
+        // throw a URIError, which would otherwise abort routing entirely.
+        console.error(`Failed to decode query param "${kv[0]}"; using raw value.`, err);
+        query[kv[0]] = rawValue;
+      }
     });
   }
   
@@ -66,6 +74,12 @@ class Router {
         this.plannerGeneratedTrip = tripData;
       } catch (err) {
         console.error("Failed to parse shared trip:", err);
+        this.plannerGeneratedTrip = null;
+        state.notify(
+          "تعذّر فتح الرحلة المشتركة، الرابط غير صالح.",
+          "Could not open the shared trip; the link is invalid.",
+          "error"
+        );
       }
     }
     
@@ -1715,8 +1729,46 @@ function showShareModal(link, trip) {
   modal.querySelector("#btn-copy-share-link").addEventListener("click", () => {
     const input = document.getElementById("share-link-val");
     input.select();
-    navigator.clipboard.writeText(input.value);
-    state.notify("تم نسخ الرابط بنجاح", "Share link copied to clipboard", "success");
+
+    const onCopySuccess = () => {
+      state.notify("تم نسخ الرابط بنجاح", "Share link copied to clipboard", "success");
+    };
+    const onCopyFailure = (err) => {
+      console.error("Failed to copy share link to clipboard:", err);
+      state.notify(
+        "تعذّر النسخ تلقائياً، يرجى نسخ الرابط يدوياً.",
+        "Couldn't copy automatically; please copy the link manually.",
+        "error"
+      );
+    };
+
+    // navigator.clipboard is unavailable on insecure origins and can reject
+    // (e.g. permission denied); previously the success toast fired regardless
+    // and the rejection was left unhandled. Await the result and fall back to
+    // the legacy execCommand path before reporting failure.
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(input.value).then(onCopySuccess).catch((err) => {
+        try {
+          if (document.execCommand("copy")) {
+            onCopySuccess();
+          } else {
+            onCopyFailure(err);
+          }
+        } catch (fallbackErr) {
+          onCopyFailure(fallbackErr);
+        }
+      });
+    } else {
+      try {
+        if (document.execCommand("copy")) {
+          onCopySuccess();
+        } else {
+          onCopyFailure(new Error("execCommand copy returned false"));
+        }
+      } catch (fallbackErr) {
+        onCopyFailure(fallbackErr);
+      }
+    }
   });
 
   // Generate Share Card

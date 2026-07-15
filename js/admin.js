@@ -1,6 +1,6 @@
 // js/admin.js
 
-import { state } from './state.js';
+import { state, safeGetJSON, safeSetJSON } from './state.js';
 import { CITIES, CATEGORIES } from './db.js';
 
 export function renderAdminView(container) {
@@ -72,9 +72,9 @@ export function renderAdminView(container) {
 // --- TAB RENDERING FUNCTIONS ---
 
 function renderStatsTab(box) {
-  const users = JSON.parse(localStorage.getItem("jadwal_users")) || [];
-  const trips = JSON.parse(localStorage.getItem("jadwal_trips")) || [];
-  const logs = JSON.parse(localStorage.getItem("jadwal_logs")) || [];
+  const users = safeGetJSON("jadwal_users", []);
+  const trips = safeGetJSON("jadwal_trips", []);
+  const logs = safeGetJSON("jadwal_logs", []);
   
   const loginsCount = logs.filter(l => l.action.includes("Login")).length + 124; // adding mock base
   const aiTripsCount = trips.length + 86; // adding base
@@ -162,7 +162,7 @@ function renderStatsTab(box) {
 }
 
 function renderUsersTab(box) {
-  const users = JSON.parse(localStorage.getItem("jadwal_users")) || [];
+  const users = safeGetJSON("jadwal_users", []);
   
   box.innerHTML = `
     <h2 style="font-weight:800; margin-bottom:16px;">${state.t("adminTabUsers")}</h2>
@@ -245,7 +245,7 @@ function renderUsersTab(box) {
       const user = users.find(u => u.id === uId);
       if (user) {
         user.status = user.status === "active" ? "blocked" : "active";
-        localStorage.setItem("jadwal_users", JSON.stringify(users));
+        safeSetJSON("jadwal_users", users);
         state.addLog(state.activeUser.email, "Modified User Status", `User: ${user.email}, Status: ${user.status}`);
         state.notify(state.t("toastUserStatusUpdated"), state.t("toastUserStatusUpdated"), "success");
         renderUsersTab(box);
@@ -261,7 +261,7 @@ function renderUsersTab(box) {
       const user = users.find(u => u.id === uId);
       if (user) {
         user.role = newRole;
-        localStorage.setItem("jadwal_users", JSON.stringify(users));
+        safeSetJSON("jadwal_users", users);
         state.addLog(state.activeUser.email, "Modified User Role", `User: ${user.email}, Role: ${newRole}`);
         state.notify(state.t("toastRoleUpdated"), state.t("toastRoleUpdated"), "success");
         renderUsersTab(box);
@@ -437,7 +437,7 @@ function renderContentTab(box) {
 }
 
 function renderLogsTab(box) {
-  const logs = JSON.parse(localStorage.getItem("jadwal_logs")) || [];
+  const logs = safeGetJSON("jadwal_logs", []);
 
   box.innerHTML = `
     <h2 style="font-weight:800; margin-bottom:16px;">${state.t("adminTabLogs")}</h2>
