@@ -1,6 +1,6 @@
 // js/components.js
 
-import { state } from './state.js';
+import { state, escapeHtml } from './state.js';
 import { CITIES, CATEGORIES } from './db.js';
 
 // Helper to render rating stars
@@ -29,8 +29,8 @@ export function renderRatingStars(rating) {
 // Generate Attraction Card
 export function PlaceCard(place) {
   const isFav = state.isFavorite(place.id);
-  const name = state.lang === "ar" ? place.name.ar : place.name.en;
-  const desc = state.lang === "ar" ? place.description.ar : place.description.en;
+  const name = escapeHtml(state.lang === "ar" ? place.name.ar : place.name.en);
+  const desc = escapeHtml(state.lang === "ar" ? place.description.ar : place.description.en);
   
   const catObj = CATEGORIES.find(c => c.id === place.category);
   const catLabel = catObj ? (state.lang === 'ar' ? catObj.name.ar : catObj.name.en) : (state.lang === 'ar' ? 'معلم' : 'Attraction');

@@ -1,6 +1,6 @@
 // js/admin.js
 
-import { state } from './state.js';
+import { state, escapeHtml } from './state.js';
 import { CITIES, CATEGORIES } from './db.js';
 
 export function renderAdminView(container) {
@@ -184,8 +184,8 @@ function renderUsersTab(box) {
         <tbody>
           ${users.map(u => `
             <tr>
-              <td><strong>${u.name}</strong></td>
-              <td>${u.email}</td>
+              <td><strong>${escapeHtml(u.name)}</strong></td>
+              <td>${escapeHtml(u.email)}</td>
               <td>
                 <select class="dropdown-filter change-role-select" data-id="${u.id}" style="padding:6px; font-size:0.8rem;">
                   <option value="user" ${u.role==='user'?'selected':''}>${state.t("roleUser")}</option>
@@ -292,9 +292,9 @@ function renderContentTab(box) {
             <tbody>
               ${places.map(p => `
                 <tr>
-                  <td><strong>${state.lang==='ar'?p.name.ar:p.name.en}</strong></td>
-                  <td>${p.cityId.toUpperCase()}</td>
-                  <td>${p.category}</td>
+                  <td><strong>${escapeHtml(state.lang==='ar'?p.name.ar:p.name.en)}</strong></td>
+                  <td>${escapeHtml(p.cityId.toUpperCase())}</td>
+                  <td>${escapeHtml(p.category)}</td>
                   <td>
                     <button class="btn btn-secondary btn-admin-delete-place" data-id="${p.id}" style="padding:6px 12px; font-size:0.8rem; color:var(--color-error);">
                       ${state.lang==='ar'?'حذف':'Delete'}
@@ -458,10 +458,10 @@ function renderLogsTab(box) {
         <tbody>
           ${logs.map(l => `
             <tr>
-              <td style="font-family:monospace; font-size:0.8rem; white-space:nowrap;">${new Date(l.time).toLocaleString()}</td>
-              <td><span style="font-weight:700; color:var(--primary);">${l.user}</span></td>
-              <td><span class="vibrant-badge" style="margin-bottom:0; padding:3px 10px; font-size:0.75rem;">${l.action}</span></td>
-              <td style="color:var(--text-muted);">${l.details}</td>
+              <td style="font-family:monospace; font-size:0.8rem; white-space:nowrap;">${escapeHtml(new Date(l.time).toLocaleString())}</td>
+              <td><span style="font-weight:700; color:var(--primary);">${escapeHtml(l.user)}</span></td>
+              <td><span class="vibrant-badge" style="margin-bottom:0; padding:3px 10px; font-size:0.75rem;">${escapeHtml(l.action)}</span></td>
+              <td style="color:var(--text-muted);">${escapeHtml(l.details)}</td>
             </tr>
           `).join('')}
         </tbody>
