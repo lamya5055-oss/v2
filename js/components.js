@@ -2,6 +2,7 @@
 
 import { state } from './state.js';
 import { CITIES, CATEGORIES } from './db.js';
+import { localize, pickLang, formatDate, refreshIcons } from './utils.js';
 
 // Helper to render rating stars
 export function renderRatingStars(rating) {
@@ -29,11 +30,11 @@ export function renderRatingStars(rating) {
 // Generate Attraction Card
 export function PlaceCard(place) {
   const isFav = state.isFavorite(place.id);
-  const name = state.lang === "ar" ? place.name.ar : place.name.en;
-  const desc = state.lang === "ar" ? place.description.ar : place.description.en;
+  const name = localize(place.name);
+  const desc = localize(place.description);
   
   const catObj = CATEGORIES.find(c => c.id === place.category);
-  const catLabel = catObj ? (state.lang === 'ar' ? catObj.name.ar : catObj.name.en) : (state.lang === 'ar' ? 'معلم' : 'Attraction');
+  const catLabel = catObj ? localize(catObj.name) : pickLang('معلم', 'Attraction');
   
   // Price tier indicators ($)
   let priceIndicator = "";
@@ -53,7 +54,7 @@ export function PlaceCard(place) {
       <div class="place-card-body">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
           <span style="font-size: 0.82rem; font-weight: 700; color: var(--text-muted); display: flex; align-items: center; gap: 4px;">
-            <i data-lucide="map-pin" style="width: 14px; height: 14px;"></i> ${state.lang === 'ar' ? 'السعودية' : 'KSA'}
+            <i data-lucide="map-pin" style="width: 14px; height: 14px;"></i> ${pickLang('السعودية', 'KSA')}
           </span>
           ${renderRatingStars(place.rating)}
         </div>
@@ -62,7 +63,7 @@ export function PlaceCard(place) {
         <div class="place-card-meta">
           <span style="font-weight: 700; font-size: 0.95rem;">${priceIndicator}</span>
           <a href="#place?id=${place.id}" class="btn btn-secondary" style="padding: 8px 18px; font-size: 0.82rem; border-radius: var(--radius-full);">
-            ${state.lang === "ar" ? "تفاصيل" : "Details"}
+            ${pickLang("تفاصيل", "Details")}
           </a>
         </div>
       </div>
@@ -72,19 +73,19 @@ export function PlaceCard(place) {
 
 // Generate Event Card
 export function EventCard(event) {
-  const name = state.lang === "ar" ? event.name.ar : event.name.en;
-  const desc = state.lang === "ar" ? event.description.ar : event.description.en;
-  const priceText = state.lang === "ar" ? event.price.ar : event.price.en;
+  const name = localize(event.name);
+  const desc = localize(event.description);
+  const priceText = localize(event.price);
   
   // Format Date Range
-  const start = new Date(event.startDate).toLocaleDateString(state.lang === "ar" ? "ar-SA" : "en-US", { month: "short", day: "numeric" });
-  const end = new Date(event.endDate).toLocaleDateString(state.lang === "ar" ? "ar-SA" : "en-US", { month: "short", day: "numeric" });
+  const start = formatDate(event.startDate, { month: "short", day: "numeric" });
+  const end = formatDate(event.endDate, { month: "short", day: "numeric" });
   
   return `
     <div class="place-card event-card" data-id="${event.id}">
       <div class="place-card-img-container">
         <img src="${event.image}" alt="${name}" loading="lazy">
-        <span class="category-tag" style="background: var(--secondary); color: white;">${state.lang === "ar" ? "فعالية" : "Event"}</span>
+        <span class="category-tag" style="background: var(--secondary); color: white;">${pickLang("فعالية", "Event")}</span>
       </div>
       <div class="place-card-body">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
@@ -100,7 +101,7 @@ export function EventCard(event) {
             <i data-lucide="tag" style="width: 14px; height: 14px;"></i> ${priceText}
           </span>
           <a href="#place?id=${event.id}&type=event" class="btn btn-secondary" style="padding: 8px 18px; font-size: 0.82rem; border-radius: var(--radius-full);">
-            ${state.lang === "ar" ? "تفاصيل" : "Details"}
+            ${pickLang("تفاصيل", "Details")}
           </a>
         </div>
       </div>
@@ -223,9 +224,7 @@ export function initAuthModal() {
     `;
 
     // Process Lucide Icons
-    if (typeof lucide !== "undefined") {
-      lucide.createIcons();
-    }
+    refreshIcons();
 
     // Select form elements
     const form = modal.querySelector("#auth-form");
@@ -263,11 +262,21 @@ export function initAuthModal() {
           icon.setAttribute("data-lucide", "eye");
         }
         
-        if (typeof lucide !== "undefined") {
-          lucide.createIcons();
-        }
+        refreshIcons();
       });
     });
+
+    // Highlight an error field returned from the auth backend
+    const showFieldError = (result) => {
+      if (!result || !result.errorField) return;
+      touchedFields[result.errorField] = true;
+      const fieldGroup = modal.querySelector(`#group-auth-${result.errorField}`);
+      const errorSpan = modal.querySelector(`#auth-${result.errorField}-error`);
+      if (fieldGroup && errorSpan) {
+        fieldGroup.classList.add("has-error");
+        errorSpan.textContent = pickLang(result.messageAr, result.messageEn);
+      }
+    };
 
     const validateForm = () => {
       let isFormValid = true;
@@ -481,18 +490,7 @@ export function initAuthModal() {
             // Restore button
             submitBtn.disabled = false;
             submitBtn.innerHTML = originalText;
-            
-            // Highlight error field returned from backend
-            if (result && result.errorField) {
-              touchedFields[result.errorField] = true;
-              
-              const fieldGroup = modal.querySelector(`#group-auth-${result.errorField}`);
-              const errorSpan = modal.querySelector(`#auth-${result.errorField}-error`);
-              if (fieldGroup && errorSpan) {
-                fieldGroup.classList.add("has-error");
-                errorSpan.textContent = isAr ? result.messageAr : result.messageEn;
-              }
-            }
+            showFieldError(result);
           }
         } else {
           const name = nameInput.value;
@@ -504,18 +502,7 @@ export function initAuthModal() {
             // Restore button
             submitBtn.disabled = false;
             submitBtn.innerHTML = originalText;
-            
-            // Highlight error field returned from backend
-            if (result && result.errorField) {
-              touchedFields[result.errorField] = true;
-              
-              const fieldGroup = modal.querySelector(`#group-auth-${result.errorField}`);
-              const errorSpan = modal.querySelector(`#auth-${result.errorField}-error`);
-              if (fieldGroup && errorSpan) {
-                fieldGroup.classList.add("has-error");
-                errorSpan.textContent = isAr ? result.messageAr : result.messageEn;
-              }
-            }
+            showFieldError(result);
           }
         }
       }, 800);

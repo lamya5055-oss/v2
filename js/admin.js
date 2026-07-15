@@ -2,6 +2,7 @@
 
 import { state } from './state.js';
 import { CITIES, CATEGORIES } from './db.js';
+import { storage, localize, pickLang, refreshIcons } from './utils.js';
 
 export function renderAdminView(container) {
   container.innerHTML = `
@@ -11,7 +12,7 @@ export function renderAdminView(container) {
         <p style="color:var(--text-muted); font-size:0.9rem;">${state.t("adminSubtitle")}</p>
       </div>
       <span class="vibrant-badge" style="margin-bottom:0;">
-        <span style="font-weight:800;">${state.lang==='ar'?'التحكم الآمن':'Secure Panel'}</span>
+        <span style="font-weight:800;">${pickLang('التحكم الآمن', 'Secure Panel')}</span>
       </span>
     </div>
 
@@ -39,7 +40,7 @@ export function renderAdminView(container) {
     </div>
   `;
 
-  lucide.createIcons();
+  refreshIcons();
 
   const tabs = container.querySelectorAll("[data-admin-tab]");
   const switchAdminTab = (tabId) => {
@@ -72,9 +73,9 @@ export function renderAdminView(container) {
 // --- TAB RENDERING FUNCTIONS ---
 
 function renderStatsTab(box) {
-  const users = JSON.parse(localStorage.getItem("jadwal_users")) || [];
-  const trips = JSON.parse(localStorage.getItem("jadwal_trips")) || [];
-  const logs = JSON.parse(localStorage.getItem("jadwal_logs")) || [];
+  const users = storage.get("jadwal_users", []);
+  const trips = storage.get("jadwal_trips", []);
+  const logs = storage.get("jadwal_logs", []);
   
   const loginsCount = logs.filter(l => l.action.includes("Login")).length + 124; // adding mock base
   const aiTripsCount = trips.length + 86; // adding base
@@ -162,12 +163,12 @@ function renderStatsTab(box) {
 }
 
 function renderUsersTab(box) {
-  const users = JSON.parse(localStorage.getItem("jadwal_users")) || [];
+  const users = storage.get("jadwal_users", []);
   
   box.innerHTML = `
     <h2 style="font-weight:800; margin-bottom:16px;">${state.t("adminTabUsers")}</h2>
     <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:24px;">
-      ${state.lang==='ar'?'تحكم بأدوار المشرفين أو قم بحظر حسابات المستخدمين المسيئة لضمان سلامة وأمان المنصة.':'Control administrator roles or block abusive user accounts to ensure security.'}
+      ${pickLang('تحكم بأدوار المشرفين أو قم بحظر حسابات المستخدمين المسيئة لضمان سلامة وأمان المنصة.', 'Control administrator roles or block abusive user accounts to ensure security.')}
     </p>
 
     <div class="admin-table-container">
@@ -214,25 +215,25 @@ function renderUsersTab(box) {
 
     <!-- Role Permissions mapping overview matrix -->
     <div style="margin-top:32px; border-top:1px solid var(--border-color); padding-top:24px;">
-      <h3 style="font-weight:800; font-size:1.1rem; margin-bottom:16px;">${state.lang==='ar'?'صلاحيات الأدوار والمشرفين':'Role Permissions Board'}</h3>
+      <h3 style="font-weight:800; font-size:1.1rem; margin-bottom:16px;">${pickLang('صلاحيات الأدوار والمشرفين', 'Role Permissions Board')}</h3>
       <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:16px;">
         <div class="glass-panel" style="padding:16px; font-size:0.85rem;">
           <h4 style="color:var(--primary); font-weight:800; margin-bottom:8px;">${state.t("roleAdmin")}</h4>
-          <p>&#10004; ${state.lang==='ar'?'إدارة المستخدمين بالكامل':'Manage users fully'}</p>
-          <p>&#10004; ${state.lang==='ar'?'تعديل المحتوى والمعالم':'Edit content & places'}</p>
-          <p>&#10004; ${state.lang==='ar'?'قراءة سجلات الأمان والتدقيق':'Read audit security logs'}</p>
+          <p>&#10004; ${pickLang('إدارة المستخدمين بالكامل', 'Manage users fully')}</p>
+          <p>&#10004; ${pickLang('تعديل المحتوى والمعالم', 'Edit content & places')}</p>
+          <p>&#10004; ${pickLang('قراءة سجلات الأمان والتدقيق', 'Read audit security logs')}</p>
         </div>
         <div class="glass-panel" style="padding:16px; font-size:0.85rem;">
           <h4 style="color:var(--secondary); font-weight:800; margin-bottom:8px;">${state.t("roleEditor")}</h4>
-          <p style="color:var(--text-muted);">&#10008; ${state.lang==='ar'?'إدارة المستخدمين':'Manage users'}</p>
-          <p>&#10004; ${state.lang==='ar'?'تعديل المحتوى والمعالم':'Edit content & places'}</p>
-          <p style="color:var(--text-muted);">&#10008; ${state.lang==='ar'?'قراءة سجلات الأمان':'Read audit logs'}</p>
+          <p style="color:var(--text-muted);">&#10008; ${pickLang('إدارة المستخدمين', 'Manage users')}</p>
+          <p>&#10004; ${pickLang('تعديل المحتوى والمعالم', 'Edit content & places')}</p>
+          <p style="color:var(--text-muted);">&#10008; ${pickLang('قراءة سجلات الأمان', 'Read audit logs')}</p>
         </div>
         <div class="glass-panel" style="padding:16px; font-size:0.85rem;">
           <h4 style="color:var(--accent); font-weight:800; margin-bottom:8px;">${state.t("roleModerator")}</h4>
-          <p>&#10004; ${state.lang==='ar'?'تعديل حالة المستخدم (حظر)':'Change user status (Block)'}</p>
-          <p style="color:var(--text-muted);">&#10008; ${state.lang==='ar'?'تعديل المحتوى والمعالم':'Edit content & places'}</p>
-          <p>&#10004; ${state.lang==='ar'?'قراءة سجلات الأمان':'Read audit logs'}</p>
+          <p>&#10004; ${pickLang('تعديل حالة المستخدم (حظر)', 'Change user status (Block)')}</p>
+          <p style="color:var(--text-muted);">&#10008; ${pickLang('تعديل المحتوى والمعالم', 'Edit content & places')}</p>
+          <p>&#10004; ${pickLang('قراءة سجلات الأمان', 'Read audit logs')}</p>
         </div>
       </div>
     </div>
@@ -245,7 +246,7 @@ function renderUsersTab(box) {
       const user = users.find(u => u.id === uId);
       if (user) {
         user.status = user.status === "active" ? "blocked" : "active";
-        localStorage.setItem("jadwal_users", JSON.stringify(users));
+        storage.set("jadwal_users", users);
         state.addLog(state.activeUser.email, "Modified User Status", `User: ${user.email}, Status: ${user.status}`);
         state.notify(state.t("toastUserStatusUpdated"), state.t("toastUserStatusUpdated"), "success");
         renderUsersTab(box);
@@ -261,7 +262,7 @@ function renderUsersTab(box) {
       const user = users.find(u => u.id === uId);
       if (user) {
         user.role = newRole;
-        localStorage.setItem("jadwal_users", JSON.stringify(users));
+        storage.set("jadwal_users", users);
         state.addLog(state.activeUser.email, "Modified User Role", `User: ${user.email}, Role: ${newRole}`);
         state.notify(state.t("toastRoleUpdated"), state.t("toastRoleUpdated"), "success");
         renderUsersTab(box);
@@ -283,21 +284,21 @@ function renderContentTab(box) {
           <table class="admin-table">
             <thead>
               <tr>
-                <th>${state.lang==='ar'?'المعلم':'Landmark'}</th>
-                <th>${state.lang==='ar'?'المدينة':'City'}</th>
-                <th>${state.lang==='ar'?'التصنيف':'Category'}</th>
+                <th>${pickLang('المعلم', 'Landmark')}</th>
+                <th>${pickLang('المدينة', 'City')}</th>
+                <th>${pickLang('التصنيف', 'Category')}</th>
                 <th>${state.t("colActions")}</th>
               </tr>
             </thead>
             <tbody>
               ${places.map(p => `
                 <tr>
-                  <td><strong>${state.lang==='ar'?p.name.ar:p.name.en}</strong></td>
+                  <td><strong>${localize(p.name)}</strong></td>
                   <td>${p.cityId.toUpperCase()}</td>
                   <td>${p.category}</td>
                   <td>
                     <button class="btn btn-secondary btn-admin-delete-place" data-id="${p.id}" style="padding:6px 12px; font-size:0.8rem; color:var(--color-error);">
-                      ${state.lang==='ar'?'حذف':'Delete'}
+                      ${pickLang('حذف', 'Delete')}
                     </button>
                   </td>
                 </tr>
@@ -335,7 +336,7 @@ function renderContentTab(box) {
             <div class="form-group">
               <label>${state.t("formPlaceCity")}</label>
               <select id="add-city" class="dropdown-filter">
-                ${CITIES.map(c => `<option value="${c.id}">${state.lang==='ar'?c.name.ar:c.name.en}</option>`).join('')}
+                ${CITIES.map(c => `<option value="${c.id}">${localize(c.name)}</option>`).join('')}
               </select>
             </div>
             <div class="form-group">
@@ -437,12 +438,12 @@ function renderContentTab(box) {
 }
 
 function renderLogsTab(box) {
-  const logs = JSON.parse(localStorage.getItem("jadwal_logs")) || [];
+  const logs = storage.get("jadwal_logs", []);
 
   box.innerHTML = `
     <h2 style="font-weight:800; margin-bottom:16px;">${state.t("adminTabLogs")}</h2>
     <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:24px;">
-      ${state.lang==='ar'?'سجل التدقيق الأمني ومراقبة الجلسات وتفاعلات المستخدمين مع النظام والذكاء الاصطناعي.':'Audit security log monitoring active session interactions.'}
+      ${pickLang('سجل التدقيق الأمني ومراقبة الجلسات وتفاعلات المستخدمين مع النظام والذكاء الاصطناعي.', 'Audit security log monitoring active session interactions.')}
     </p>
 
     <div class="admin-table-container">

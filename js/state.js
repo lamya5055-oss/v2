@@ -1,6 +1,7 @@
 // js/state.js
 
 import { CITIES, PLACES, EVENTS } from './db.js';
+import { storage, pickLang } from './utils.js';
 
 // Default mock database state to seed localStorage if empty
 const DEFAULT_USERS = [
@@ -414,24 +415,24 @@ class StateManager {
     this.listeners = [];
     this.initDatabase();
     
-    this.lang = localStorage.getItem("jadwal_lang") || "ar";
-    this.theme = localStorage.getItem("jadwal_theme") || "light";
-    this.activeUser = JSON.parse(localStorage.getItem("jadwal_session")) || null;
+    this.lang = storage.getRaw("jadwal_lang", "ar");
+    this.theme = storage.getRaw("jadwal_theme", "light");
+    this.activeUser = storage.get("jadwal_session", null);
   }
 
   initDatabase() {
-    if (!localStorage.getItem("jadwal_users")) {
+    if (!storage.has("jadwal_users")) {
       const hashedDefaultUsers = DEFAULT_USERS.map(u => {
         const hashedPassword = (typeof dcodeIO !== 'undefined' && dcodeIO.bcrypt)
           ? dcodeIO.bcrypt.hashSync(u.password, 10)
           : u.password;
         return { ...u, password: hashedPassword };
       });
-      localStorage.setItem("jadwal_users", JSON.stringify(hashedDefaultUsers));
+      storage.set("jadwal_users", hashedDefaultUsers);
     } else {
       // In case they exist in localStorage but passwords are not hashed yet, migrate them
       try {
-        const users = JSON.parse(localStorage.getItem("jadwal_users")) || [];
+        const users = storage.get("jadwal_users", []);
         let updated = false;
         users.forEach(u => {
           if (u.password && !u.password.startsWith('$2') && typeof dcodeIO !== 'undefined' && dcodeIO.bcrypt) {
@@ -440,60 +441,71 @@ class StateManager {
           }
         });
         if (updated) {
-          localStorage.setItem("jadwal_users", JSON.stringify(users));
+          storage.set("jadwal_users", users);
         }
       } catch (e) {
         console.error("Error migrating passwords to bcrypt:", e);
       }
     }
-    if (!localStorage.getItem("jadwal_favorites")) {
-      localStorage.setItem("jadwal_favorites", JSON.stringify([]));
+    if (!storage.has("jadwal_favorites")) {
+      storage.set("jadwal_favorites", []);
     }
-    if (!localStorage.getItem("jadwal_trips")) {
-      localStorage.setItem("jadwal_trips", JSON.stringify([]));
+    if (!storage.has("jadwal_trips")) {
+      storage.set("jadwal_trips", []);
     }
-    if (!localStorage.getItem("jadwal_logs")) {
-      localStorage.setItem("jadwal_logs", JSON.stringify([
+    if (!storage.has("jadwal_logs")) {
+      storage.set("jadwal_logs", [
         { time: new Date().toISOString(), user: "System", action: "Database Initialized", details: "Default user accounts and logs setup completed." }
-      ]));
+      ]);
     }
-    if (!localStorage.getItem("jadwal_invitations")) {
-      localStorage.setItem("jadwal_invitations", JSON.stringify([]));
+    if (!storage.has("jadwal_invitations")) {
+      storage.set("jadwal_invitations", []);
     }
-    if (!localStorage.getItem("jadwal_search_history")) {
-      localStorage.setItem("jadwal_search_history", JSON.stringify([]));
+    if (!storage.has("jadwal_search_history")) {
+      storage.set("jadwal_search_history", []);
     }
-    if (!localStorage.getItem("jadwal_ai_profile")) {
-      localStorage.setItem("jadwal_ai_profile", JSON.stringify({
+    if (!storage.has("jadwal_ai_profile")) {
+      storage.set("jadwal_ai_profile", {
         interests: {},
         deletedPlaceIds: [],
         viewedIds: []
-      }));
+      });
     }
-    if (!localStorage.getItem("jadwal_custom_places")) {
-      localStorage.setItem("jadwal_custom_places", JSON.stringify([]));
+    if (!storage.has("jadwal_custom_places")) {
+      storage.set("jadwal_custom_places", []);
     }
+  }
+
+  // Guard actions that require an authenticated user. Shows the auth modal
+  // and a notice when logged out; returns whether a user is authenticated.
+  requireAuth() {
+    if (!this.activeUser) {
+      this.notify(this.t("loginRequired"), this.t("loginRequired"), "warning");
+      this.showAuthModal();
+      return false;
+    }
+    return true;
   }
 
   // Get combined static + dynamic places
   getPlaces() {
-    const customPlaces = JSON.parse(localStorage.getItem("jadwal_custom_places")) || [];
+    const customPlaces = storage.get("jadwal_custom_places", []);
     return [...PLACES, ...customPlaces];
   }
 
   addCustomPlace(place) {
-    const customPlaces = JSON.parse(localStorage.getItem("jadwal_custom_places")) || [];
+    const customPlaces = storage.get("jadwal_custom_places", []);
     customPlaces.push(place);
-    localStorage.setItem("jadwal_custom_places", JSON.stringify(customPlaces));
+    storage.set("jadwal_custom_places", customPlaces);
     this.addLog("admin", "Added Attraction", `${place.name.en} / ${place.name.ar}`);
     this.notify("تمت إضافة المعلم بنجاح", "Attraction added successfully", "success");
     this.notifyListeners();
   }
 
   deletePlace(placeId) {
-    const customPlaces = JSON.parse(localStorage.getItem("jadwal_custom_places")) || [];
+    const customPlaces = storage.get("jadwal_custom_places", []);
     const filtered = customPlaces.filter(p => p.id !== placeId);
-    localStorage.setItem("jadwal_custom_places", JSON.stringify(filtered));
+    storage.set("jadwal_custom_places", filtered);
     this.addLog("admin", "Deleted Attraction", `ID: ${placeId}`);
     this.notify("تم حذف المعلم بنجاح", "Attraction deleted successfully", "success");
     this.notifyListeners();
@@ -506,13 +518,13 @@ class StateManager {
 
   setLanguage(newLang) {
     this.lang = newLang;
-    localStorage.setItem("jadwal_lang", newLang);
+    storage.setRaw("jadwal_lang", newLang);
     this.notifyListeners();
   }
 
   setTheme(newTheme) {
     this.theme = newTheme;
-    localStorage.setItem("jadwal_theme", newTheme);
+    storage.setRaw("jadwal_theme", newTheme);
     this.notifyListeners();
   }
 
@@ -521,7 +533,7 @@ class StateManager {
     const emailKey = emailOrPhone.trim().toLowerCase();
     
     // Check brute-force rate limit
-    let failedAttempts = JSON.parse(localStorage.getItem("jadwal_failed_attempts")) || {};
+    let failedAttempts = storage.get("jadwal_failed_attempts", {});
     const record = failedAttempts[emailKey];
     if (record && record.lockUntil && record.lockUntil > Date.now()) {
       const remainingSecs = Math.ceil((record.lockUntil - Date.now()) / 1000);
@@ -531,7 +543,7 @@ class StateManager {
       return { success: false, errorField: "email", messageAr: msgAr, messageEn: msgEn };
     }
 
-    const users = JSON.parse(localStorage.getItem("jadwal_users")) || [];
+    const users = storage.get("jadwal_users", []);
     const user = users.find(u => u.email.trim().toLowerCase() === emailKey || u.mobile.trim() === emailOrPhone.trim());
     
     if (!user) {
@@ -578,11 +590,11 @@ class StateManager {
     // Success: Reset rate limit
     if (failedAttempts[emailKey]) {
       delete failedAttempts[emailKey];
-      localStorage.setItem("jadwal_failed_attempts", JSON.stringify(failedAttempts));
+      storage.set("jadwal_failed_attempts", failedAttempts);
     }
 
     this.activeUser = user;
-    localStorage.setItem("jadwal_session", JSON.stringify(user));
+    storage.set("jadwal_session", user);
     this.addLog(user.email, "User Login", "Successful authentication session");
     this.notify(this.t("toastLoggedIn"), this.t("toastLoggedIn"), "success");
     this.notifyListeners();
@@ -590,19 +602,19 @@ class StateManager {
   }
 
   registerFailedAttempt(emailKey) {
-    let failedAttempts = JSON.parse(localStorage.getItem("jadwal_failed_attempts")) || {};
+    let failedAttempts = storage.get("jadwal_failed_attempts", {});
     const record = failedAttempts[emailKey] || { count: 0, lockUntil: 0 };
     record.count += 1;
     if (record.count >= 5) {
       record.lockUntil = Date.now() + 60 * 1000; // 60 seconds lock
     }
     failedAttempts[emailKey] = record;
-    localStorage.setItem("jadwal_failed_attempts", JSON.stringify(failedAttempts));
+    storage.set("jadwal_failed_attempts", failedAttempts);
   }
 
   signup(name, email, phone, password) {
     const emailKey = email.trim().toLowerCase();
-    const users = JSON.parse(localStorage.getItem("jadwal_users")) || [];
+    const users = storage.get("jadwal_users", []);
     
     // Check if email already exists
     if (users.find(u => u.email.trim().toLowerCase() === emailKey)) {
@@ -636,10 +648,10 @@ class StateManager {
     };
 
     users.push(newUser);
-    localStorage.setItem("jadwal_users", JSON.stringify(users));
+    storage.set("jadwal_users", users);
     
     this.activeUser = newUser;
-    localStorage.setItem("jadwal_session", JSON.stringify(newUser));
+    storage.set("jadwal_session", newUser);
     this.addLog(email.trim(), "Account Registration", "New account created");
     this.notify(this.t("toastSignedUp"), this.t("toastSignedUp"), "success");
     this.notifyListeners();
@@ -651,20 +663,16 @@ class StateManager {
       this.addLog(this.activeUser.email, "User Logout", "Authentication session closed");
     }
     this.activeUser = null;
-    localStorage.removeItem("jadwal_session");
+    storage.remove("jadwal_session");
     this.notify(this.t("toastLoggedOut"), this.t("toastLoggedOut"), "success");
     this.notifyListeners();
   }
 
   // Favorites Operations
   toggleFavorite(placeId) {
-    if (!this.activeUser) {
-      this.notify(this.t("loginRequired"), this.t("loginRequired"), "warning");
-      this.showAuthModal();
-      return false;
-    }
+    if (!this.requireAuth()) return false;
 
-    let favs = JSON.parse(localStorage.getItem("jadwal_favorites")) || [];
+    let favs = storage.get("jadwal_favorites", []);
     const index = favs.indexOf(placeId);
     
     if (index === -1) {
@@ -677,32 +685,28 @@ class StateManager {
       this.notify(this.t("toastFavRemoved"), this.t("toastFavRemoved"), "success");
     }
 
-    localStorage.setItem("jadwal_favorites", JSON.stringify(favs));
+    storage.set("jadwal_favorites", favs);
     this.notifyListeners();
     return true;
   }
 
   isFavorite(placeId) {
     if (!this.activeUser) return false;
-    const favs = JSON.parse(localStorage.getItem("jadwal_favorites")) || [];
+    const favs = storage.get("jadwal_favorites", []);
     return favs.includes(placeId);
   }
 
   getFavorites() {
-    const favs = JSON.parse(localStorage.getItem("jadwal_favorites")) || [];
+    const favs = storage.get("jadwal_favorites", []);
     const places = this.getPlaces();
     return places.filter(p => favs.includes(p.id));
   }
 
   // Saved Itineraries Operations
   saveTrip(trip) {
-    if (!this.activeUser) {
-      this.notify(this.t("loginRequired"), this.t("loginRequired"), "warning");
-      this.showAuthModal();
-      return false;
-    }
+    if (!this.requireAuth()) return false;
 
-    let trips = JSON.parse(localStorage.getItem("jadwal_trips")) || [];
+    let trips = storage.get("jadwal_trips", []);
     trip.userId = this.activeUser.email; // bind to active user
     trip.savedAt = new Date().toISOString();
     
@@ -714,7 +718,7 @@ class StateManager {
       trips.push(trip);
     }
 
-    localStorage.setItem("jadwal_trips", JSON.stringify(trips));
+    storage.set("jadwal_trips", trips);
     this.addLog(this.activeUser.email, "Saved Itinerary", `City: ${trip.cityId}, Days: ${trip.daysCount}`);
     this.notify(this.t("toastTripSaved"), this.t("toastTripSaved"), "success");
     this.notifyListeners();
@@ -723,14 +727,14 @@ class StateManager {
 
   getSavedTrips() {
     if (!this.activeUser) return [];
-    const trips = JSON.parse(localStorage.getItem("jadwal_trips")) || [];
+    const trips = storage.get("jadwal_trips", []);
     return trips.filter(t => t.userId === this.activeUser.email);
   }
 
   deleteTrip(tripId) {
-    let trips = JSON.parse(localStorage.getItem("jadwal_trips")) || [];
+    let trips = storage.get("jadwal_trips", []);
     const filtered = trips.filter(t => t.id !== tripId);
-    localStorage.setItem("jadwal_trips", JSON.stringify(filtered));
+    storage.set("jadwal_trips", filtered);
     if (this.activeUser) {
       this.addLog(this.activeUser.email, "Deleted Itinerary", `ID: ${tripId}`);
     }
@@ -740,7 +744,7 @@ class StateManager {
 
   // AI profile feedback logs (for learning weights)
   logAILearn(type, payload) {
-    let aiProfile = JSON.parse(localStorage.getItem("jadwal_ai_profile")) || { interests: {}, deletedPlaceIds: [], viewedIds: [] };
+    let aiProfile = storage.get("jadwal_ai_profile", { interests: {}, deletedPlaceIds: [], viewedIds: [] });
     
     if (type === "delete_activity") {
       aiProfile.deletedPlaceIds.push(payload.placeId);
@@ -774,12 +778,12 @@ class StateManager {
       }
     }
 
-    localStorage.setItem("jadwal_ai_profile", JSON.stringify(aiProfile));
+    storage.set("jadwal_ai_profile", aiProfile);
   }
 
   // System logs
   addLog(user, action, details) {
-    let logs = JSON.parse(localStorage.getItem("jadwal_logs")) || [];
+    let logs = storage.get("jadwal_logs", []);
     logs.unshift({
       time: new Date().toISOString(),
       user: user,
@@ -788,7 +792,7 @@ class StateManager {
     });
     // Keep max 200 logs
     if (logs.length > 200) logs.pop();
-    localStorage.setItem("jadwal_logs", JSON.stringify(logs));
+    storage.set("jadwal_logs", logs);
   }
 
   // UI Event Delegation & Listeners
@@ -805,7 +809,7 @@ class StateManager {
 
   // Toast Notification System
   notify(messageAr, messageEn, type = "info") {
-    const text = this.lang === "ar" ? messageAr : messageEn;
+    const text = pickLang(messageAr, messageEn);
     const toast = document.createElement("div");
     toast.className = `toast-alert toast-${type}`;
     toast.innerHTML = `
@@ -833,11 +837,7 @@ class StateManager {
   }
 
     addReview(itemId, type, rating, text) {
-      if (!this.activeUser) {
-        this.notify(this.t("loginRequired"), this.t("loginRequired"), "warning");
-        this.showAuthModal();
-        return false;
-      }
+      if (!this.requireAuth()) return false;
       
       let source = type === "event" ? EVENTS : this.getPlaces();
       const item = source.find(p => p.id === itemId);
@@ -860,13 +860,9 @@ class StateManager {
     }
 
     createInvitation(receiverPhone, trip) {
-      if (!this.activeUser) {
-        this.notify(this.t("loginRequired"), this.t("loginRequired"), "warning");
-        this.showAuthModal();
-        return null;
-      }
+      if (!this.requireAuth()) return null;
 
-      const invitations = JSON.parse(localStorage.getItem("jadwal_invitations")) || [];
+      const invitations = storage.get("jadwal_invitations", []);
       
       const newInv = {
         id: "inv_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
@@ -879,7 +875,7 @@ class StateManager {
       };
 
       invitations.push(newInv);
-      localStorage.setItem("jadwal_invitations", JSON.stringify(invitations));
+      storage.set("jadwal_invitations", invitations);
       
       this.addLog(this.activeUser.email, "SMS Invitation Sent", `To: ${receiverPhone}, Trip: ${trip.cityName.en}`);
       
@@ -889,18 +885,18 @@ class StateManager {
     }
 
     getInvitations() {
-      const invitations = JSON.parse(localStorage.getItem("jadwal_invitations")) || [];
+      const invitations = storage.get("jadwal_invitations", []);
       if (!this.activeUser) return [];
       return invitations.filter(inv => inv.senderEmail === this.activeUser.email);
     }
 
     getInvitationById(invId) {
-      const invitations = JSON.parse(localStorage.getItem("jadwal_invitations")) || [];
+      const invitations = storage.get("jadwal_invitations", []);
       return invitations.find(inv => inv.id === invId) || null;
     }
 
     respondInvitation(invId, status) {
-      const invitations = JSON.parse(localStorage.getItem("jadwal_invitations")) || [];
+      const invitations = storage.get("jadwal_invitations", []);
       const inv = invitations.find(i => i.id === invId);
       
       if (!inv) {
@@ -914,7 +910,7 @@ class StateManager {
       }
 
       inv.status = status; // "accepted" or "declined"
-      localStorage.setItem("jadwal_invitations", JSON.stringify(invitations));
+      storage.set("jadwal_invitations", invitations);
       
       this.addLog("Guest / Recipient", `SMS Invitation ${status.toUpperCase()}`, `InvID: ${invId}`);
       

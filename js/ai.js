@@ -2,6 +2,7 @@
 
 import { CITIES, CATEGORIES, EVENTS } from './db.js';
 import { state } from './state.js';
+import { storage, todayISO, dateStringWithOffset, hhmmToMinutes, minutesToTimeStr } from './utils.js';
 
 // Fallback activities to populate schedules when database records are insufficient
 const FALLBACK_ACTIVITIES = {
@@ -106,13 +107,8 @@ export function isPlaceOpen(place, dateString, startTimeStr, endTimeStr) {
   if (!hours) return true; // fallback to open
   if (hours.closed) return false;
 
-  const timeToMinutes = (tStr) => {
-    const parts = tStr.split(':');
-    return parseInt(parts[0]) * 60 + parseInt(parts[1]);
-  };
-
-  const reqStart = timeToMinutes(startTimeStr);
-  const reqEnd = timeToMinutes(endTimeStr);
+  const reqStart = hhmmToMinutes(startTimeStr);
+  const reqEnd = hhmmToMinutes(endTimeStr);
 
   // Handle overnight hours, e.g. "4:00 PM - 2:00 AM" (960 to 120)
   if (hours.close < hours.open) {
@@ -139,7 +135,7 @@ export function generateAIPlan(answers) {
     endTime
   } = answers;
 
-  const tripStartDate = startDate || new Date().toISOString().split('T')[0];
+  const tripStartDate = startDate || todayISO();
   const tripStartTime = startTime || "09:00";
   const tripEndTime = endTime || "22:00";
 
@@ -148,7 +144,7 @@ export function generateAIPlan(answers) {
   let cityPlaces = allPlaces.filter(p => p.cityId === cityId);
 
   // Retrieve user AI learning feedback weights
-  const aiProfile = JSON.parse(localStorage.getItem("jadwal_ai_profile")) || { interests: {}, deletedPlaceIds: [], viewedIds: [] };
+  const aiProfile = storage.get("jadwal_ai_profile", { interests: {}, deletedPlaceIds: [], viewedIds: [] });
   const deletedPlaceIds = aiProfile.deletedPlaceIds || [];
 
   // Filter out deleted places (negative feedback loop)
@@ -209,19 +205,8 @@ export function generateAIPlan(answers) {
   }
 
   // Calculate schedule timing slots (minutes since midnight)
-  const timeToMinutes = (tStr) => {
-    const parts = tStr.split(':');
-    return parseInt(parts[0]) * 60 + parseInt(parts[1]);
-  };
-  
-  const minsToTimeStr = (m) => {
-    const hh = Math.floor(m / 60) % 24;
-    const mm = m % 60;
-    return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
-  };
-
-  const startMins = timeToMinutes(tripStartTime);
-  const endMins = timeToMinutes(tripEndTime);
+  const startMins = hhmmToMinutes(tripStartTime);
+  const endMins = hhmmToMinutes(tripEndTime);
   const totalMins = endMins - startMins;
 
   // Distribute into 3 distinct daily slots with 30 mins travel time & 2 hours visit duration
@@ -234,12 +219,12 @@ export function generateAIPlan(answers) {
   const eveningStartMin = startMins + Math.floor(2 * totalMins / 3) + 30;
   const eveningEndMin = Math.min(eveningStartMin + 120, endMins);
 
-  const morningStartStr = minsToTimeStr(morningStartMin);
-  const morningEndStr = minsToTimeStr(morningEndMin);
-  const afternoonStartStr = minsToTimeStr(afternoonStartMin);
-  const afternoonEndStr = minsToTimeStr(afternoonEndMin);
-  const eveningStartStr = minsToTimeStr(eveningStartMin);
-  const eveningEndStr = minsToTimeStr(eveningEndMin);
+  const morningStartStr = minutesToTimeStr(morningStartMin);
+  const morningEndStr = minutesToTimeStr(morningEndMin);
+  const afternoonStartStr = minutesToTimeStr(afternoonStartMin);
+  const afternoonEndStr = minutesToTimeStr(afternoonEndMin);
+  const eveningStartStr = minutesToTimeStr(eveningStartMin);
+  const eveningEndStr = minutesToTimeStr(eveningEndMin);
 
   // Step 3: Populate days slots
   const days = [];
@@ -281,9 +266,7 @@ export function generateAIPlan(answers) {
   };
 
   for (let d = 1; d <= daysCount; d++) {
-    const tripDateObj = new Date(tripStartDate);
-    tripDateObj.setDate(tripDateObj.getDate() + (d - 1));
-    const dayDateStr = tripDateObj.toISOString().split('T')[0];
+    const dayDateStr = dateStringWithOffset(tripStartDate, d - 1);
 
     const morningPlace = getUnusedPlace("morning", dayDateStr, morningStartStr, morningEndStr);
     const afternoonPlace = getUnusedPlace("afternoon", dayDateStr, afternoonStartStr, afternoonEndStr);
@@ -322,7 +305,7 @@ export function generateAIPlan(answers) {
 // Replace a single event/activity inside the schedule
 export function swapActivity(trip, dayIndex, slot, currentPlaceId) {
   const allPlaces = state.getPlaces();
-  const deletedPlaceIds = (JSON.parse(localStorage.getItem("jadwal_ai_profile")) || {}).deletedPlaceIds || [];
+  const deletedPlaceIds = storage.get("jadwal_ai_profile", {}).deletedPlaceIds || [];
   
   // Find candidates in the same city, category, budget, and not deleted, and not already used in the trip
   const currentTripPlaces = [];
@@ -336,10 +319,8 @@ export function swapActivity(trip, dayIndex, slot, currentPlaceId) {
   const targetCategory = originalPlace ? originalPlace.category : "food";
 
   // Calculate specific date of the day being modified
-  const startTripDate = trip.startDate || new Date().toISOString().split('T')[0];
-  const tripDateObj = new Date(startTripDate);
-  tripDateObj.setDate(tripDateObj.getDate() + (dayIndex - 1));
-  const dayDateStr = tripDateObj.toISOString().split('T')[0];
+  const startTripDate = trip.startDate || todayISO();
+  const dayDateStr = dateStringWithOffset(startTripDate, dayIndex - 1);
 
   // Get slot times
   const dayObj = trip.days.find(d => d.dayIndex === dayIndex);
@@ -392,10 +373,8 @@ export function swapActivity(trip, dayIndex, slot, currentPlaceId) {
 
 // Regenerate single day inside the trip schedule
 export function recreateDay(trip, dayIndex, answers) {
-  const startTripDate = trip.startDate || new Date().toISOString().split('T')[0];
-  const tripDateObj = new Date(startTripDate);
-  tripDateObj.setDate(tripDateObj.getDate() + (dayIndex - 1));
-  const dayDateStr = tripDateObj.toISOString().split('T')[0];
+  const startTripDate = trip.startDate || todayISO();
+  const dayDateStr = dateStringWithOffset(startTripDate, dayIndex - 1);
 
   const newTripData = generateAIPlan({
     ...answers,
