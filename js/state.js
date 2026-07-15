@@ -2,6 +2,18 @@
 
 import { CITIES, PLACES, EVENTS } from './db.js';
 
+// Escape a value for safe interpolation into HTML (prevents XSS from
+// user-controlled data rendered via innerHTML across the app).
+export function escapeHtml(value) {
+  if (value === null || value === undefined) return "";
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 // Default mock database state to seed localStorage if empty
 const DEFAULT_USERS = [
   { id: "u1", email: "admin@jadwal.sa", mobile: "+966500000001", password: "admin123", name: "مدير المنصة", role: "admin", status: "active" },

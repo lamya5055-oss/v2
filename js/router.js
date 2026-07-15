@@ -1,6 +1,6 @@
 // js/router.js
 
-import { state } from './state.js';
+import { state, escapeHtml } from './state.js';
 import { CITIES, CATEGORIES, EVENTS } from './db.js';
 import { PlaceCard, EventCard, renderRatingStars, initAuthModal } from './components.js';
 import { generateAIPlan, swapActivity, recreateDay } from './ai.js';
@@ -519,7 +519,7 @@ class Router {
             <h3 style="font-weight: 800; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">${state.t("searchLabel")}</h3>
             
             <div class="form-group" style="margin-bottom: 0;">
-              <input type="text" id="city-search" placeholder="${state.lang === 'ar' ? 'بحث باسم المعلم...' : 'Search place name...'}" value="${searchTerm}">
+              <input type="text" id="city-search" placeholder="${state.lang === 'ar' ? 'بحث باسم المعلم...' : 'Search place name...'}" value="${escapeHtml(searchTerm)}">
             </div>
 
             <div class="form-group">
@@ -654,11 +654,11 @@ class Router {
 
     state.logAILearn("click_landmark", { placeId: item.id });
 
-    const name = state.lang === "ar" ? item.name.ar : item.name.en;
-    const desc = state.lang === "ar" ? item.description.ar : item.description.en;
-    const address = state.lang === "ar" ? item.address?.ar || "" : item.address?.en || "";
-    const hours = state.lang === "ar" ? item.openingHours.ar : item.openingHours.en;
-    const priceText = type === "event" ? (state.lang === "ar" ? item.price.ar : item.price.en) : (state.lang === "ar" ? item.priceText.ar : item.priceText.en);
+    const name = escapeHtml(state.lang === "ar" ? item.name.ar : item.name.en);
+    const desc = escapeHtml(state.lang === "ar" ? item.description.ar : item.description.en);
+    const address = escapeHtml(state.lang === "ar" ? item.address?.ar || "" : item.address?.en || "");
+    const hours = escapeHtml(state.lang === "ar" ? item.openingHours.ar : item.openingHours.en);
+    const priceText = escapeHtml(type === "event" ? (state.lang === "ar" ? item.price.ar : item.price.en) : (state.lang === "ar" ? item.priceText.ar : item.priceText.en));
 
     // Nearby places distance logic
     const allPlaces = state.getPlaces().filter(p => p.cityId === item.cityId && p.id !== item.id);
@@ -670,8 +670,8 @@ class Router {
       return `
         <div style="display: flex; justify-content: space-between; align-items: center; background: var(--bg); border: 1px solid var(--border-color); padding: 12px; border-radius: var(--radius-sm); margin-bottom: 8px;">
           <div>
-            <h4 style="font-size: 0.9rem; font-weight: 700;">${state.lang === 'ar' ? nb.name.ar : nb.name.en}</h4>
-            <span style="font-size: 0.75rem; color: var(--text-muted);">${state.lang === 'ar' ? nb.address.ar : nb.address.en}</span>
+            <h4 style="font-size: 0.9rem; font-weight: 700;">${escapeHtml(state.lang === 'ar' ? nb.name.ar : nb.name.en)}</h4>
+            <span style="font-size: 0.75rem; color: var(--text-muted);">${escapeHtml(state.lang === 'ar' ? nb.address.ar : nb.address.en)}</span>
           </div>
           <span style="font-size: 0.8rem; font-weight: 700; color: var(--primary);">${localizeNumber(dist)} ${state.t("km")}</span>
         </div>
@@ -775,10 +775,10 @@ class Router {
               ${(item.reviews || []).map(r => `
                 <div class="review-item">
                   <div class="review-item-header">
-                    <span class="review-author">${r.username}</span>
+                    <span class="review-author">${escapeHtml(r.username)}</span>
                     <span class="review-rating">&#9733; ${localizeNumber(r.rating)}/${localizeNumber(5)}</span>
                   </div>
-                  <p class="review-text">${state.lang === 'ar' ? r.comment.ar : r.comment.en}</p>
+                  <p class="review-text">${escapeHtml(state.lang === 'ar' ? r.comment.ar : r.comment.en)}</p>
                 </div>
               `).join('')}
               ${(!item.reviews || item.reviews.length === 0) ? `<p style="color:var(--text-muted);">${state.t("noReviewsYet")}</p>` : ""}
@@ -1102,7 +1102,7 @@ class Router {
       coreDiv.innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 24px;">
           <div>
-            <h2 style="font-weight: 800;">${state.t("itineraryReady")} (${state.lang==='ar'?trip.cityName.ar:trip.cityName.en})</h2>
+            <h2 style="font-weight: 800;">${state.t("itineraryReady")} (${escapeHtml(state.lang==='ar'?trip.cityName.ar:trip.cityName.en)})</h2>
             <p style="font-size:0.85rem; color:var(--text-muted);">${state.t("dragAndDropTip")}</p>
           </div>
           <div style="display:flex; gap:12px; align-items: center; flex-wrap: wrap;">
@@ -1159,7 +1159,7 @@ class Router {
 
     const renderItineraryCard = (place, dayIndex, slot) => {
       if (!place) return `<p style="color:var(--text-muted); font-size:0.85rem;">خيارات إضافية...</p>`;
-      const name = state.lang === 'ar' ? place.name.ar : place.name.en;
+      const name = escapeHtml(state.lang === 'ar' ? place.name.ar : place.name.en);
       
       const dayObj = trip.days.find(d => d.dayIndex === dayIndex);
       const startTime = dayObj[`${slot}StartTime`] || (slot === 'morning' ? '09:00' : slot === 'afternoon' ? '13:00' : '18:00');
@@ -1394,8 +1394,8 @@ class Router {
                 return `
                   <div style="display:flex; justify-content:space-between; align-items:center; padding:12px; background:var(--bg); border:1px solid var(--border-color); border-radius:var(--radius-sm); font-size:0.9rem;">
                     <div>
-                      <strong>${inv.receiverPhone}</strong> 
-                      <span style="color:var(--text-muted); font-size:0.8rem;">(${city})</span>
+                      <strong>${escapeHtml(inv.receiverPhone)}</strong> 
+                      <span style="color:var(--text-muted); font-size:0.8rem;">(${escapeHtml(city)})</span>
                     </div>
                     <span style="font-weight:bold;">${statusLabel}</span>
                   </div>
@@ -1411,7 +1411,7 @@ class Router {
               ${saved.map(tr => `
                 <div style="display:flex; justify-content:space-between; align-items:center; background: var(--bg); border:1px solid var(--border-color); padding:20px; border-radius: var(--radius-md);">
                   <div>
-                    <h3 style="font-weight:800; color: var(--primary);">${state.lang==='ar'?tr.cityName.ar:tr.cityName.en}</h3>
+                    <h3 style="font-weight:800; color: var(--primary);">${escapeHtml(state.lang==='ar'?tr.cityName.ar:tr.cityName.en)}</h3>
                     <span style="font-size:0.85rem; color:var(--text-muted);">${localizeNumber(tr.daysCount)} ${state.lang==='ar'?'أيام':'days'} - ${new Date(tr.savedAt).toLocaleDateString(state.lang === 'ar' ? 'ar-SA' : 'en-US')}</span>
                   </div>
                   <div style="display:flex; gap:12px;">
@@ -1485,9 +1485,9 @@ class Router {
 
             <div style="border-top:1px solid var(--border-color); padding-top:20px;">
               <h3 style="font-weight:800; margin-bottom:12px;">${state.t("accountDetails")}</h3>
-              <p style="font-size:0.95rem; margin-bottom:6px;"><strong>${state.lang==='ar'?'الاسم:':'Name:'}</strong> ${state.activeUser.name}</p>
-              <p style="font-size:0.95rem; margin-bottom:6px;"><strong>${state.lang==='ar'?'البريد الإلكتروني:':'Email:'}</strong> ${state.activeUser.email}</p>
-              <p style="font-size:0.95rem; margin-bottom:6px;"><strong>${state.t("userRole")}:</strong> ${state.activeUser.role.toUpperCase()}</p>
+              <p style="font-size:0.95rem; margin-bottom:6px;"><strong>${state.lang==='ar'?'الاسم:':'Name:'}</strong> ${escapeHtml(state.activeUser.name)}</p>
+              <p style="font-size:0.95rem; margin-bottom:6px;"><strong>${state.lang==='ar'?'البريد الإلكتروني:':'Email:'}</strong> ${escapeHtml(state.activeUser.email)}</p>
+              <p style="font-size:0.95rem; margin-bottom:6px;"><strong>${state.t("userRole")}:</strong> ${escapeHtml(state.activeUser.role.toUpperCase())}</p>
             </div>
 
             <button class="btn btn-accent" id="btn-profile-logout" style="margin-top:20px;">${state.t("navLogout")}</button>
@@ -1582,8 +1582,8 @@ class Router {
             </h1>
             <p style="font-size: 1.1rem; line-height: 1.6; margin-bottom: 24px;">
               ${state.lang === 'ar' 
-                ? `قام <strong>${inv.senderName}</strong> بدعوتك لقضاء ليلة ممتعة في <strong>${city}</strong>!` 
-                : `<strong>${inv.senderName}</strong> has invited you for a night out in <strong>${city}</strong>!`}
+                ? `قام <strong>${escapeHtml(inv.senderName)}</strong> بدعوتك لقضاء ليلة ممتعة في <strong>${escapeHtml(city)}</strong>!` 
+                : `<strong>${escapeHtml(inv.senderName)}</strong> has invited you for a night out in <strong>${escapeHtml(city)}</strong>!`}
             </p>
 
             <div class="glass-panel" style="padding: 20px; text-align: left; direction: ltr; margin-bottom: 24px;">
@@ -1599,12 +1599,12 @@ class Router {
                     ${['morning', 'afternoon', 'evening'].map(slot => {
                       const place = day[slot];
                       if (!place) return '';
-                      const name = state.lang === 'ar' ? place.name.ar : place.name.en;
+                      const name = escapeHtml(state.lang === 'ar' ? place.name.ar : place.name.en);
                       const startTime = day[`${slot}StartTime`] || (slot === 'morning' ? '09:00' : slot === 'afternoon' ? '13:00' : '18:00');
                       const endTime = day[`${slot}EndTime`] || (slot === 'morning' ? '12:00' : slot === 'afternoon' ? '17:00' : '23:00');
                       return `
                         <li style="font-size: 0.9rem; border-left: 3px solid var(--primary); padding-left: 10px; margin-left: 5px;">
-                          <strong>${localizeNumber(startTime)} - ${localizeNumber(endTime)}</strong>: ${name} (${place.category})
+                          <strong>${localizeNumber(startTime)} - ${localizeNumber(endTime)}</strong>: ${name} (${escapeHtml(place.category)})
                         </li>
                       `;
                     }).join('')}
@@ -1803,8 +1803,8 @@ function showSimulatedSMS(invitation) {
   }
   
   const link = `${window.location.origin}${window.location.pathname}#invite?id=${invitation.id}`;
-  const sender = invitation.senderName;
-  const city = state.lang === "ar" ? invitation.trip.cityName.ar : invitation.trip.cityName.en;
+  const sender = escapeHtml(invitation.senderName);
+  const city = escapeHtml(state.lang === "ar" ? invitation.trip.cityName.ar : invitation.trip.cityName.en);
   
   const smsBody = state.lang === "ar" 
     ? `مرحباً! يدعوك ${sender} لقضاء ليلة خارجاً في ${city}. شاهد الجدول الزمني الكامل ورد بالقبول أو الرفض من هنا:` 
@@ -1816,7 +1816,7 @@ function showSimulatedSMS(invitation) {
       <div class="sms-phone-container">
         <div class="sms-phone-header">
           <span>12:00 PM</span>
-          <span style="font-weight: bold; color: var(--secondary);">${invitation.receiverPhone}</span>
+          <span style="font-weight: bold; color: var(--secondary);">${escapeHtml(invitation.receiverPhone)}</span>
           <span style="display: flex; gap: 4px;">📶 🔋</span>
         </div>
         <div class="sms-phone-screen">
