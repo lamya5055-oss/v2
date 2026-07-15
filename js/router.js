@@ -5,6 +5,7 @@ import { CITIES, CATEGORIES, EVENTS } from './db.js';
 import { PlaceCard, EventCard, renderRatingStars, initAuthModal } from './components.js';
 import { generateAIPlan, swapActivity, recreateDay } from './ai.js';
 import { renderAdminView } from './admin.js';
+import { localize, pickLang, formatDate, refreshIcons } from './utils.js';
 
 export function localizeNumber(num) {
   if (state.lang === "ar") {
@@ -155,9 +156,9 @@ class Router {
               const isCityFav = state.isFavorite(city.id);
               const cityRating = city.id === 'alula' ? '4.9' : city.id === 'dammam' ? '4.6' : city.id === 'abha' ? '4.7' : '4.8';
               const cityBudget = city.id === 'alula' ? '$$$$' : (city.id === 'dammam' || city.id === 'abha') ? '$$' : '$$$';
-              const cityName = state.lang === 'ar' ? city.name.ar : city.name.en;
-              const cityRegion = state.lang === 'ar' ? city.region.ar : city.region.en;
-              const cityDesc = state.lang === 'ar' ? city.description.ar : city.description.en;
+              const cityName = localize(city.name);
+              const cityRegion = localize(city.region);
+              const cityDesc = localize(city.description);
               return `
                 <div class="city-card destination-card" onclick="if(event.target.closest('.fav-btn-bubble')) return; window.location.hash='#city?id=${city.id}'">
                   <img src="${city.image}" alt="${cityName}">
@@ -481,7 +482,7 @@ class Router {
       </section>
     `;
 
-    lucide.createIcons();
+    refreshIcons();
     this.bindPlaceCardEvents();
   }
 
@@ -495,8 +496,8 @@ class Router {
     const { query } = parseHash();
     let searchTerm = query.search || "";
 
-    const name = state.lang === "ar" ? city.name.ar : city.name.en;
-    const desc = state.lang === "ar" ? city.description.ar : city.description.en;
+    const name = localize(city.name);
+    const desc = localize(city.description);
 
     this.appView.innerHTML = `
       <div class="container" style="padding-top: 24px;">
@@ -526,7 +527,7 @@ class Router {
               <label>${state.t("filterCategory")}</label>
               <select id="filter-category" class="dropdown-filter">
                 <option value="all">${state.lang === 'ar' ? 'كل التصنيفات' : 'All Categories'}</option>
-                ${CATEGORIES.map(c => `<option value="${c.id}">${state.lang === 'ar' ? c.name.ar : c.name.en}</option>`).join('')}
+                ${CATEGORIES.map(c => `<option value="${c.id}">${localize(c.name)}</option>`).join('')}
               </select>
             </div>
 
@@ -566,7 +567,7 @@ class Router {
       </div>
     `;
 
-    lucide.createIcons();
+    refreshIcons();
 
     // Filtering logic
     const inputSearch = document.getElementById("city-search");
@@ -587,8 +588,8 @@ class Router {
 
       if (term) {
         filtered = filtered.filter(p => {
-          const nameMatch = (state.lang === 'ar' ? p.name.ar : p.name.en).toLowerCase().includes(term);
-          const descMatch = (state.lang === 'ar' ? p.description.ar : p.description.en).toLowerCase().includes(term);
+          const nameMatch = localize(p.name).toLowerCase().includes(term);
+          const descMatch = localize(p.description).toLowerCase().includes(term);
           return nameMatch || descMatch;
         });
       }
@@ -610,7 +611,7 @@ class Router {
         listDiv.innerHTML = `<div style="grid-column: 1/-1; text-align: center; padding: 40px;"><p>${state.t("noResults")}</p></div>`;
       } else {
         listDiv.innerHTML = filtered.map(p => currentTab === "attractions" ? PlaceCard(p) : EventCard(p)).join('');
-        lucide.createIcons();
+        refreshIcons();
         this.bindPlaceCardEvents();
       }
     };
@@ -654,11 +655,11 @@ class Router {
 
     state.logAILearn("click_landmark", { placeId: item.id });
 
-    const name = state.lang === "ar" ? item.name.ar : item.name.en;
-    const desc = state.lang === "ar" ? item.description.ar : item.description.en;
-    const address = state.lang === "ar" ? item.address?.ar || "" : item.address?.en || "";
-    const hours = state.lang === "ar" ? item.openingHours.ar : item.openingHours.en;
-    const priceText = type === "event" ? (state.lang === "ar" ? item.price.ar : item.price.en) : (state.lang === "ar" ? item.priceText.ar : item.priceText.en);
+    const name = localize(item.name);
+    const desc = localize(item.description);
+    const address = localize(item.address);
+    const hours = localize(item.openingHours);
+    const priceText = type === "event" ? localize(item.price) : localize(item.priceText);
 
     // Nearby places distance logic
     const allPlaces = state.getPlaces().filter(p => p.cityId === item.cityId && p.id !== item.id);
@@ -670,8 +671,8 @@ class Router {
       return `
         <div style="display: flex; justify-content: space-between; align-items: center; background: var(--bg); border: 1px solid var(--border-color); padding: 12px; border-radius: var(--radius-sm); margin-bottom: 8px;">
           <div>
-            <h4 style="font-size: 0.9rem; font-weight: 700;">${state.lang === 'ar' ? nb.name.ar : nb.name.en}</h4>
-            <span style="font-size: 0.75rem; color: var(--text-muted);">${state.lang === 'ar' ? nb.address.ar : nb.address.en}</span>
+            <h4 style="font-size: 0.9rem; font-weight: 700;">${localize(nb.name)}</h4>
+            <span style="font-size: 0.75rem; color: var(--text-muted);">${localize(nb.address)}</span>
           </div>
           <span style="font-size: 0.8rem; font-weight: 700; color: var(--primary);">${localizeNumber(dist)} ${state.t("km")}</span>
         </div>
@@ -778,7 +779,7 @@ class Router {
                     <span class="review-author">${r.username}</span>
                     <span class="review-rating">&#9733; ${localizeNumber(r.rating)}/${localizeNumber(5)}</span>
                   </div>
-                  <p class="review-text">${state.lang === 'ar' ? r.comment.ar : r.comment.en}</p>
+                  <p class="review-text">${localize(r.comment)}</p>
                 </div>
               `).join('')}
               ${(!item.reviews || item.reviews.length === 0) ? `<p style="color:var(--text-muted);">${state.t("noReviewsYet")}</p>` : ""}
@@ -805,7 +806,7 @@ class Router {
       </div>
     `;
 
-    lucide.createIcons();
+    refreshIcons();
 
     // Bind Review submission
     document.getElementById("review-submit-form").addEventListener("submit", (e) => {
@@ -851,7 +852,7 @@ class Router {
             <h2 style="font-size: 1.4rem; font-weight: 800; margin-bottom: 24px;">${state.t("questionCity")}</h2>
             <div class="form-group">
               <select id="q-city" class="dropdown-filter" style="width:100%; padding:14px;">
-                ${CITIES.map(c => `<option value="${c.id}" ${this.plannerAnswers.cityId === c.id ? 'selected':''}>${state.lang==='ar'?c.name.ar:c.name.en}</option>`).join('')}
+                ${CITIES.map(c => `<option value="${c.id}" ${this.plannerAnswers.cityId === c.id ? 'selected':''}>${localize(c.name)}</option>`).join('')}
               </select>
             </div>
             
@@ -908,7 +909,7 @@ class Router {
               ${CATEGORIES.map(cat => {
                 const isSelected = this.plannerAnswers.interests.includes(cat.id);
                 return `<div class="option-card interest-card ${isSelected?'selected':''}" data-interest="${cat.id}">
-                  ${state.lang==='ar'?cat.name.ar:cat.name.en}
+                  ${localize(cat.name)}
                 </div>`;
               }).join('')}
             </div>
@@ -980,7 +981,7 @@ class Router {
         </div>
       `;
 
-      lucide.createIcons();
+      refreshIcons();
       bindStepEvents();
     };
 
@@ -1102,7 +1103,7 @@ class Router {
       coreDiv.innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 24px;">
           <div>
-            <h2 style="font-weight: 800;">${state.t("itineraryReady")} (${state.lang==='ar'?trip.cityName.ar:trip.cityName.en})</h2>
+            <h2 style="font-weight: 800;">${state.t("itineraryReady")} (${localize(trip.cityName)})</h2>
             <p style="font-size:0.85rem; color:var(--text-muted);">${state.t("dragAndDropTip")}</p>
           </div>
           <div style="display:flex; gap:12px; align-items: center; flex-wrap: wrap;">
@@ -1153,13 +1154,13 @@ class Router {
         </div>
       `;
 
-      lucide.createIcons();
+      refreshIcons();
       bindTripInteractions();
     };
 
     const renderItineraryCard = (place, dayIndex, slot) => {
       if (!place) return `<p style="color:var(--text-muted); font-size:0.85rem;">خيارات إضافية...</p>`;
-      const name = state.lang === 'ar' ? place.name.ar : place.name.en;
+      const name = localize(place.name);
       
       const dayObj = trip.days.find(d => d.dayIndex === dayIndex);
       const startTime = dayObj[`${slot}StartTime`] || (slot === 'morning' ? '09:00' : slot === 'afternoon' ? '13:00' : '18:00');
@@ -1367,7 +1368,7 @@ class Router {
       </div>
     `;
 
-    lucide.createIcons();
+    refreshIcons();
 
     // Tab switcher
     const tabs = document.querySelectorAll(".profile-tab-btn");
@@ -1390,7 +1391,7 @@ class Router {
                   : inv.status === 'declined'
                     ? (state.lang === 'ar' ? 'مرفوضة ❌' : 'declined ❌')
                     : (state.lang === 'ar' ? 'قيد الانتظار ⏳' : 'pending ⏳');
-                const city = state.lang === 'ar' ? inv.trip.cityName.ar : inv.trip.cityName.en;
+                const city = localize(inv.trip.cityName);
                 return `
                   <div style="display:flex; justify-content:space-between; align-items:center; padding:12px; background:var(--bg); border:1px solid var(--border-color); border-radius:var(--radius-sm); font-size:0.9rem;">
                     <div>
@@ -1411,8 +1412,8 @@ class Router {
               ${saved.map(tr => `
                 <div style="display:flex; justify-content:space-between; align-items:center; background: var(--bg); border:1px solid var(--border-color); padding:20px; border-radius: var(--radius-md);">
                   <div>
-                    <h3 style="font-weight:800; color: var(--primary);">${state.lang==='ar'?tr.cityName.ar:tr.cityName.en}</h3>
-                    <span style="font-size:0.85rem; color:var(--text-muted);">${localizeNumber(tr.daysCount)} ${state.lang==='ar'?'أيام':'days'} - ${new Date(tr.savedAt).toLocaleDateString(state.lang === 'ar' ? 'ar-SA' : 'en-US')}</span>
+                    <h3 style="font-weight:800; color: var(--primary);">${localize(tr.cityName)}</h3>
+                    <span style="font-size:0.85rem; color:var(--text-muted);">${localizeNumber(tr.daysCount)} ${pickLang('أيام', 'days')} - ${formatDate(tr.savedAt)}</span>
                   </div>
                   <div style="display:flex; gap:12px;">
                     <button class="btn btn-secondary btn-load-trip" data-id="${tr.id}">${state.lang==='ar'?'عرض':'Load'}</button>
@@ -1460,7 +1461,7 @@ class Router {
           `}
         `;
         this.bindPlaceCardEvents();
-        lucide.createIcons();
+        refreshIcons();
 
       } else if (tabId === "tab-settings") {
         content.innerHTML = `
@@ -1562,7 +1563,7 @@ class Router {
       return;
     }
 
-    const city = state.lang === "ar" ? inv.trip.cityName.ar : inv.trip.cityName.en;
+    const city = localize(inv.trip.cityName);
     const trip = inv.trip;
     
     const renderContent = () => {
@@ -1599,7 +1600,7 @@ class Router {
                     ${['morning', 'afternoon', 'evening'].map(slot => {
                       const place = day[slot];
                       if (!place) return '';
-                      const name = state.lang === 'ar' ? place.name.ar : place.name.en;
+                      const name = localize(place.name);
                       const startTime = day[`${slot}StartTime`] || (slot === 'morning' ? '09:00' : slot === 'afternoon' ? '13:00' : '18:00');
                       const endTime = day[`${slot}EndTime`] || (slot === 'morning' ? '12:00' : slot === 'afternoon' ? '17:00' : '23:00');
                       return `
@@ -1704,9 +1705,7 @@ function showShareModal(link, trip) {
     </div>
   `;
   modal.classList.add("active");
-  if (typeof lucide !== "undefined") {
-    lucide.createIcons();
-  }
+  refreshIcons();
   
   modal.querySelector(".modal-close-btn").addEventListener("click", () => modal.classList.remove("active"));
   modal.querySelector("#btn-close-share-modal").addEventListener("click", () => modal.classList.remove("active"));
@@ -1804,7 +1803,7 @@ function showSimulatedSMS(invitation) {
   
   const link = `${window.location.origin}${window.location.pathname}#invite?id=${invitation.id}`;
   const sender = invitation.senderName;
-  const city = state.lang === "ar" ? invitation.trip.cityName.ar : invitation.trip.cityName.en;
+  const city = localize(invitation.trip.cityName);
   
   const smsBody = state.lang === "ar" 
     ? `مرحباً! يدعوك ${sender} لقضاء ليلة خارجاً في ${city}. شاهد الجدول الزمني الكامل ورد بالقبول أو الرفض من هنا:` 
@@ -1974,7 +1973,7 @@ function generateShareCard(trip, link, callback) {
     // Draw place name
     ctx.textAlign = isAr ? "right" : "left";
     ctx.font = `bold 16px Cairo, Outfit, sans-serif`;
-    const placeName = isAr ? place.name.ar : place.name.en;
+    const placeName = localize(place.name);
     if (isAr) {
       ctx.fillText(placeName, canvas.width - 135, yPos + 3);
     } else {

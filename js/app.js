@@ -3,6 +3,7 @@
 import { state } from './state.js';
 import { router } from './router.js';
 import { initAuthModal } from './components.js';
+import { pickLang, refreshIcons } from './utils.js';
 
 function updateStaticTranslations() {
   // Translate Navbar
@@ -19,12 +20,13 @@ function updateStaticTranslations() {
   
   // Translate Footer
   document.getElementById("lbl-footer-logo").innerText = state.t("logo");
-  document.getElementById("lbl-footer-desc").innerText = state.lang === "ar" 
-    ? "منصة سياحية وطنية متكاملة تدعم رؤية المملكة 2030 لتوفير تجربة سياحة رقمية فريدة ومخصصة بالكامل بالذكاء الاصطناعي."
-    : "An integrated national tourism platform supporting Saudi Vision 2030, offering a personalized AI digital travel experience.";
+  document.getElementById("lbl-footer-desc").innerText = pickLang(
+    "منصة سياحية وطنية متكاملة تدعم رؤية المملكة 2030 لتوفير تجربة سياحة رقمية فريدة ومخصصة بالكامل بالذكاء الاصطناعي.",
+    "An integrated national tourism platform supporting Saudi Vision 2030, offering a personalized AI digital travel experience."
+  );
     
-  document.getElementById("lbl-footer-quick").innerText = state.lang === "ar" ? "روابط سريعة" : "Quick Links";
-  document.getElementById("lbl-footer-cities").innerText = state.lang === "ar" ? "المدن والوجهات" : "Cities & Destinations";
+  document.getElementById("lbl-footer-quick").innerText = pickLang("روابط سريعة", "Quick Links");
+  document.getElementById("lbl-footer-cities").innerText = pickLang("المدن والوجهات", "Cities & Destinations");
   
   const lblNewsletter = document.getElementById("lbl-footer-newsletter");
   if (lblNewsletter) lblNewsletter.innerText = state.t("newsletterTitle");
@@ -34,17 +36,18 @@ function updateStaticTranslations() {
   if (lblSubscribeBtn) lblSubscribeBtn.innerText = state.t("newsletterBtn");
   
   const newsletterEmail = document.getElementById("newsletter-email");
-  if (newsletterEmail) newsletterEmail.placeholder = state.lang === "ar" ? "البريد الإلكتروني..." : "Email address...";
+  if (newsletterEmail) newsletterEmail.placeholder = pickLang("البريد الإلكتروني...", "Email address...");
   
   document.getElementById("lbl-f-home").innerText = state.t("navHome");
   document.getElementById("lbl-f-explore").innerText = state.t("navExplore");
   document.getElementById("lbl-f-planner").innerText = state.t("navPlanner");
-  document.getElementById("lbl-footer-copy").innerText = state.lang === "ar" 
-    ? "© 2026 منصة جدول السياحية. جميع الحقوق محفوظة لوزارة السياحة (محاكاة)."
-    : "© 2026 Jadwal Tourism Platform. All Rights Reserved to Ministry of Tourism (Simulation).";
+  document.getElementById("lbl-footer-copy").innerText = pickLang(
+    "© 2026 منصة جدول السياحية. جميع الحقوق محفوظة لوزارة السياحة (محاكاة).",
+    "© 2026 Jadwal Tourism Platform. All Rights Reserved to Ministry of Tourism (Simulation)."
+  );
     
   // Lang toggle btn text
-  document.getElementById("lang-toggle-btn").innerText = state.lang === "ar" ? "EN" : "العربية";
+  document.getElementById("lang-toggle-btn").innerText = pickLang("EN", "العربية");
 }
 
 function updateAuthUI() {
@@ -64,7 +67,7 @@ function updateAuthUI() {
       adminLi.style.display = "none";
     }
 
-    authBtnText.innerText = state.lang === "ar" ? `خروج (${state.activeUser.name})` : `Logout (${state.activeUser.name.split(' ')[0]})`;
+    authBtnText.innerText = pickLang(`خروج (${state.activeUser.name})`, `Logout (${state.activeUser.name.split(' ')[0]})`);
     authBtn.className = "btn btn-secondary";
   } else {
     // User is logged out
@@ -74,7 +77,7 @@ function updateAuthUI() {
     authBtn.className = "btn btn-primary";
   }
   
-  lucide.createIcons();
+  refreshIcons();
 }
 
 function updateThemeUI() {
@@ -86,7 +89,7 @@ function updateThemeUI() {
     document.documentElement.removeAttribute('data-theme');
     icon.setAttribute('data-lucide', 'sun');
   }
-  lucide.createIcons();
+  refreshIcons();
 }
 
 // Main Bootstrapper
