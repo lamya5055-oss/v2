@@ -2,6 +2,37 @@
 
 import { CITIES, PLACES, EVENTS } from './db.js';
 
+// Safely read and JSON-parse a value from localStorage.
+// A corrupted (non-JSON) entry would otherwise make JSON.parse throw an
+// uncaught SyntaxError that aborts the whole flow; the `|| fallback` idiom
+// does NOT guard against that because the throw happens before `||` runs.
+// Returns `fallback` when the key is missing or the stored value is invalid.
+export function safeGetJSON(key, fallback = null) {
+  const raw = localStorage.getItem(key);
+  if (raw === null) return fallback;
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed === null ? fallback : parsed;
+  } catch (e) {
+    console.error(`Corrupted JSON in localStorage key "${key}"; falling back to default.`, e);
+    return fallback;
+  }
+}
+
+// Safely JSON-serialize and store a value in localStorage.
+// Writes can throw (e.g. QuotaExceededError or in private-mode browsers);
+// returns true on success and false on failure instead of letting the error
+// propagate and abort the caller mid-operation.
+export function safeSetJSON(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch (e) {
+    console.error(`Failed to write localStorage key "${key}".`, e);
+    return false;
+  }
+}
+
 // Default mock database state to seed localStorage if empty
 const DEFAULT_USERS = [
   { id: "u1", email: "admin@jadwal.sa", mobile: "+966500000001", password: "admin123", name: "مدير المنصة", role: "admin", status: "active" },
@@ -416,7 +447,7 @@ class StateManager {
     
     this.lang = localStorage.getItem("jadwal_lang") || "ar";
     this.theme = localStorage.getItem("jadwal_theme") || "light";
-    this.activeUser = JSON.parse(localStorage.getItem("jadwal_session")) || null;
+    this.activeUser = safeGetJSON("jadwal_session", null);
   }
 
   initDatabase() {
@@ -427,11 +458,11 @@ class StateManager {
           : u.password;
         return { ...u, password: hashedPassword };
       });
-      localStorage.setItem("jadwal_users", JSON.stringify(hashedDefaultUsers));
+      safeSetJSON("jadwal_users", hashedDefaultUsers);
     } else {
       // In case they exist in localStorage but passwords are not hashed yet, migrate them
       try {
-        const users = JSON.parse(localStorage.getItem("jadwal_users")) || [];
+        const users = safeGetJSON("jadwal_users", []);
         let updated = false;
         users.forEach(u => {
           if (u.password && !u.password.startsWith('$2') && typeof dcodeIO !== 'undefined' && dcodeIO.bcrypt) {
@@ -440,60 +471,60 @@ class StateManager {
           }
         });
         if (updated) {
-          localStorage.setItem("jadwal_users", JSON.stringify(users));
+          safeSetJSON("jadwal_users", users);
         }
       } catch (e) {
         console.error("Error migrating passwords to bcrypt:", e);
       }
     }
     if (!localStorage.getItem("jadwal_favorites")) {
-      localStorage.setItem("jadwal_favorites", JSON.stringify([]));
+      safeSetJSON("jadwal_favorites", []);
     }
     if (!localStorage.getItem("jadwal_trips")) {
-      localStorage.setItem("jadwal_trips", JSON.stringify([]));
+      safeSetJSON("jadwal_trips", []);
     }
     if (!localStorage.getItem("jadwal_logs")) {
-      localStorage.setItem("jadwal_logs", JSON.stringify([
+      safeSetJSON("jadwal_logs", [
         { time: new Date().toISOString(), user: "System", action: "Database Initialized", details: "Default user accounts and logs setup completed." }
-      ]));
+      ]);
     }
     if (!localStorage.getItem("jadwal_invitations")) {
-      localStorage.setItem("jadwal_invitations", JSON.stringify([]));
+      safeSetJSON("jadwal_invitations", []);
     }
     if (!localStorage.getItem("jadwal_search_history")) {
-      localStorage.setItem("jadwal_search_history", JSON.stringify([]));
+      safeSetJSON("jadwal_search_history", []);
     }
     if (!localStorage.getItem("jadwal_ai_profile")) {
-      localStorage.setItem("jadwal_ai_profile", JSON.stringify({
+      safeSetJSON("jadwal_ai_profile", {
         interests: {},
         deletedPlaceIds: [],
         viewedIds: []
-      }));
+      });
     }
     if (!localStorage.getItem("jadwal_custom_places")) {
-      localStorage.setItem("jadwal_custom_places", JSON.stringify([]));
+      safeSetJSON("jadwal_custom_places", []);
     }
   }
 
   // Get combined static + dynamic places
   getPlaces() {
-    const customPlaces = JSON.parse(localStorage.getItem("jadwal_custom_places")) || [];
+    const customPlaces = safeGetJSON("jadwal_custom_places", []);
     return [...PLACES, ...customPlaces];
   }
 
   addCustomPlace(place) {
-    const customPlaces = JSON.parse(localStorage.getItem("jadwal_custom_places")) || [];
+    const customPlaces = safeGetJSON("jadwal_custom_places", []);
     customPlaces.push(place);
-    localStorage.setItem("jadwal_custom_places", JSON.stringify(customPlaces));
+    safeSetJSON("jadwal_custom_places", customPlaces);
     this.addLog("admin", "Added Attraction", `${place.name.en} / ${place.name.ar}`);
     this.notify("تمت إضافة المعلم بنجاح", "Attraction added successfully", "success");
     this.notifyListeners();
   }
 
   deletePlace(placeId) {
-    const customPlaces = JSON.parse(localStorage.getItem("jadwal_custom_places")) || [];
+    const customPlaces = safeGetJSON("jadwal_custom_places", []);
     const filtered = customPlaces.filter(p => p.id !== placeId);
-    localStorage.setItem("jadwal_custom_places", JSON.stringify(filtered));
+    safeSetJSON("jadwal_custom_places", filtered);
     this.addLog("admin", "Deleted Attraction", `ID: ${placeId}`);
     this.notify("تم حذف المعلم بنجاح", "Attraction deleted successfully", "success");
     this.notifyListeners();
@@ -521,7 +552,7 @@ class StateManager {
     const emailKey = emailOrPhone.trim().toLowerCase();
     
     // Check brute-force rate limit
-    let failedAttempts = JSON.parse(localStorage.getItem("jadwal_failed_attempts")) || {};
+    let failedAttempts = safeGetJSON("jadwal_failed_attempts", {});
     const record = failedAttempts[emailKey];
     if (record && record.lockUntil && record.lockUntil > Date.now()) {
       const remainingSecs = Math.ceil((record.lockUntil - Date.now()) / 1000);
@@ -531,7 +562,7 @@ class StateManager {
       return { success: false, errorField: "email", messageAr: msgAr, messageEn: msgEn };
     }
 
-    const users = JSON.parse(localStorage.getItem("jadwal_users")) || [];
+    const users = safeGetJSON("jadwal_users", []);
     const user = users.find(u => u.email.trim().toLowerCase() === emailKey || u.mobile.trim() === emailOrPhone.trim());
     
     if (!user) {
@@ -578,11 +609,11 @@ class StateManager {
     // Success: Reset rate limit
     if (failedAttempts[emailKey]) {
       delete failedAttempts[emailKey];
-      localStorage.setItem("jadwal_failed_attempts", JSON.stringify(failedAttempts));
+      safeSetJSON("jadwal_failed_attempts", failedAttempts);
     }
 
     this.activeUser = user;
-    localStorage.setItem("jadwal_session", JSON.stringify(user));
+    safeSetJSON("jadwal_session", user);
     this.addLog(user.email, "User Login", "Successful authentication session");
     this.notify(this.t("toastLoggedIn"), this.t("toastLoggedIn"), "success");
     this.notifyListeners();
@@ -590,19 +621,19 @@ class StateManager {
   }
 
   registerFailedAttempt(emailKey) {
-    let failedAttempts = JSON.parse(localStorage.getItem("jadwal_failed_attempts")) || {};
+    let failedAttempts = safeGetJSON("jadwal_failed_attempts", {});
     const record = failedAttempts[emailKey] || { count: 0, lockUntil: 0 };
     record.count += 1;
     if (record.count >= 5) {
       record.lockUntil = Date.now() + 60 * 1000; // 60 seconds lock
     }
     failedAttempts[emailKey] = record;
-    localStorage.setItem("jadwal_failed_attempts", JSON.stringify(failedAttempts));
+    safeSetJSON("jadwal_failed_attempts", failedAttempts);
   }
 
   signup(name, email, phone, password) {
     const emailKey = email.trim().toLowerCase();
-    const users = JSON.parse(localStorage.getItem("jadwal_users")) || [];
+    const users = safeGetJSON("jadwal_users", []);
     
     // Check if email already exists
     if (users.find(u => u.email.trim().toLowerCase() === emailKey)) {
@@ -636,10 +667,10 @@ class StateManager {
     };
 
     users.push(newUser);
-    localStorage.setItem("jadwal_users", JSON.stringify(users));
+    safeSetJSON("jadwal_users", users);
     
     this.activeUser = newUser;
-    localStorage.setItem("jadwal_session", JSON.stringify(newUser));
+    safeSetJSON("jadwal_session", newUser);
     this.addLog(email.trim(), "Account Registration", "New account created");
     this.notify(this.t("toastSignedUp"), this.t("toastSignedUp"), "success");
     this.notifyListeners();
@@ -664,7 +695,7 @@ class StateManager {
       return false;
     }
 
-    let favs = JSON.parse(localStorage.getItem("jadwal_favorites")) || [];
+    let favs = safeGetJSON("jadwal_favorites", []);
     const index = favs.indexOf(placeId);
     
     if (index === -1) {
@@ -677,19 +708,19 @@ class StateManager {
       this.notify(this.t("toastFavRemoved"), this.t("toastFavRemoved"), "success");
     }
 
-    localStorage.setItem("jadwal_favorites", JSON.stringify(favs));
+    safeSetJSON("jadwal_favorites", favs);
     this.notifyListeners();
     return true;
   }
 
   isFavorite(placeId) {
     if (!this.activeUser) return false;
-    const favs = JSON.parse(localStorage.getItem("jadwal_favorites")) || [];
+    const favs = safeGetJSON("jadwal_favorites", []);
     return favs.includes(placeId);
   }
 
   getFavorites() {
-    const favs = JSON.parse(localStorage.getItem("jadwal_favorites")) || [];
+    const favs = safeGetJSON("jadwal_favorites", []);
     const places = this.getPlaces();
     return places.filter(p => favs.includes(p.id));
   }
@@ -702,7 +733,7 @@ class StateManager {
       return false;
     }
 
-    let trips = JSON.parse(localStorage.getItem("jadwal_trips")) || [];
+    let trips = safeGetJSON("jadwal_trips", []);
     trip.userId = this.activeUser.email; // bind to active user
     trip.savedAt = new Date().toISOString();
     
@@ -714,7 +745,7 @@ class StateManager {
       trips.push(trip);
     }
 
-    localStorage.setItem("jadwal_trips", JSON.stringify(trips));
+    safeSetJSON("jadwal_trips", trips);
     this.addLog(this.activeUser.email, "Saved Itinerary", `City: ${trip.cityId}, Days: ${trip.daysCount}`);
     this.notify(this.t("toastTripSaved"), this.t("toastTripSaved"), "success");
     this.notifyListeners();
@@ -723,14 +754,14 @@ class StateManager {
 
   getSavedTrips() {
     if (!this.activeUser) return [];
-    const trips = JSON.parse(localStorage.getItem("jadwal_trips")) || [];
+    const trips = safeGetJSON("jadwal_trips", []);
     return trips.filter(t => t.userId === this.activeUser.email);
   }
 
   deleteTrip(tripId) {
-    let trips = JSON.parse(localStorage.getItem("jadwal_trips")) || [];
+    let trips = safeGetJSON("jadwal_trips", []);
     const filtered = trips.filter(t => t.id !== tripId);
-    localStorage.setItem("jadwal_trips", JSON.stringify(filtered));
+    safeSetJSON("jadwal_trips", filtered);
     if (this.activeUser) {
       this.addLog(this.activeUser.email, "Deleted Itinerary", `ID: ${tripId}`);
     }
@@ -740,7 +771,7 @@ class StateManager {
 
   // AI profile feedback logs (for learning weights)
   logAILearn(type, payload) {
-    let aiProfile = JSON.parse(localStorage.getItem("jadwal_ai_profile")) || { interests: {}, deletedPlaceIds: [], viewedIds: [] };
+    let aiProfile = safeGetJSON("jadwal_ai_profile", { interests: {}, deletedPlaceIds: [], viewedIds: [] });
     
     if (type === "delete_activity") {
       aiProfile.deletedPlaceIds.push(payload.placeId);
@@ -774,12 +805,12 @@ class StateManager {
       }
     }
 
-    localStorage.setItem("jadwal_ai_profile", JSON.stringify(aiProfile));
+    safeSetJSON("jadwal_ai_profile", aiProfile);
   }
 
   // System logs
   addLog(user, action, details) {
-    let logs = JSON.parse(localStorage.getItem("jadwal_logs")) || [];
+    let logs = safeGetJSON("jadwal_logs", []);
     logs.unshift({
       time: new Date().toISOString(),
       user: user,
@@ -788,7 +819,7 @@ class StateManager {
     });
     // Keep max 200 logs
     if (logs.length > 200) logs.pop();
-    localStorage.setItem("jadwal_logs", JSON.stringify(logs));
+    safeSetJSON("jadwal_logs", logs);
   }
 
   // UI Event Delegation & Listeners
@@ -866,7 +897,7 @@ class StateManager {
         return null;
       }
 
-      const invitations = JSON.parse(localStorage.getItem("jadwal_invitations")) || [];
+      const invitations = safeGetJSON("jadwal_invitations", []);
       
       const newInv = {
         id: "inv_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
@@ -879,7 +910,7 @@ class StateManager {
       };
 
       invitations.push(newInv);
-      localStorage.setItem("jadwal_invitations", JSON.stringify(invitations));
+      safeSetJSON("jadwal_invitations", invitations);
       
       this.addLog(this.activeUser.email, "SMS Invitation Sent", `To: ${receiverPhone}, Trip: ${trip.cityName.en}`);
       
@@ -889,18 +920,18 @@ class StateManager {
     }
 
     getInvitations() {
-      const invitations = JSON.parse(localStorage.getItem("jadwal_invitations")) || [];
+      const invitations = safeGetJSON("jadwal_invitations", []);
       if (!this.activeUser) return [];
       return invitations.filter(inv => inv.senderEmail === this.activeUser.email);
     }
 
     getInvitationById(invId) {
-      const invitations = JSON.parse(localStorage.getItem("jadwal_invitations")) || [];
+      const invitations = safeGetJSON("jadwal_invitations", []);
       return invitations.find(inv => inv.id === invId) || null;
     }
 
     respondInvitation(invId, status) {
-      const invitations = JSON.parse(localStorage.getItem("jadwal_invitations")) || [];
+      const invitations = safeGetJSON("jadwal_invitations", []);
       const inv = invitations.find(i => i.id === invId);
       
       if (!inv) {
@@ -914,7 +945,7 @@ class StateManager {
       }
 
       inv.status = status; // "accepted" or "declined"
-      localStorage.setItem("jadwal_invitations", JSON.stringify(invitations));
+      safeSetJSON("jadwal_invitations", invitations);
       
       this.addLog("Guest / Recipient", `SMS Invitation ${status.toUpperCase()}`, `InvID: ${invId}`);
       

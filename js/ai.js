@@ -1,7 +1,7 @@
 // js/ai.js
 
 import { CITIES, CATEGORIES, EVENTS } from './db.js';
-import { state } from './state.js';
+import { state, safeGetJSON } from './state.js';
 
 // Fallback activities to populate schedules when database records are insufficient
 const FALLBACK_ACTIVITIES = {
@@ -148,7 +148,7 @@ export function generateAIPlan(answers) {
   let cityPlaces = allPlaces.filter(p => p.cityId === cityId);
 
   // Retrieve user AI learning feedback weights
-  const aiProfile = JSON.parse(localStorage.getItem("jadwal_ai_profile")) || { interests: {}, deletedPlaceIds: [], viewedIds: [] };
+  const aiProfile = safeGetJSON("jadwal_ai_profile", { interests: {}, deletedPlaceIds: [], viewedIds: [] });
   const deletedPlaceIds = aiProfile.deletedPlaceIds || [];
 
   // Filter out deleted places (negative feedback loop)
@@ -322,7 +322,7 @@ export function generateAIPlan(answers) {
 // Replace a single event/activity inside the schedule
 export function swapActivity(trip, dayIndex, slot, currentPlaceId) {
   const allPlaces = state.getPlaces();
-  const deletedPlaceIds = (JSON.parse(localStorage.getItem("jadwal_ai_profile")) || {}).deletedPlaceIds || [];
+  const deletedPlaceIds = safeGetJSON("jadwal_ai_profile", {}).deletedPlaceIds || [];
   
   // Find candidates in the same city, category, budget, and not deleted, and not already used in the trip
   const currentTripPlaces = [];
